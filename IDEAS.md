@@ -612,6 +612,48 @@ Phase 2 -- engine reflection inputs (deterministic, no LLM).
     never a block
 - Unit tests on fixture athletes.
 
+Phase 2b -- goal feasibility checker (Andrew, 2026-12-05; the core of IDEA
+010a). Two independent limits; a goal is judged against BOTH:
+1. **Sport ceiling (human limit).** Per sport/metric, a ceiling table from
+   world and age-group records (marathon, 1500 m swim, 1 h power / W/kg,
+   etc.), adjusted for age and sex. A goal at or beyond the ceiling is
+   refused (e.g. a 2:00 marathon), UNLESS the athlete's own logged history
+   is already near that ceiling (an elite case). This is a NEW HARD RAIL,
+   explicitly requested by Andrew, alongside the existing safety rail -- the
+   "goal to set a world record in 6 months" case from IDEA 018's design
+   note.
+2. **Athlete progression limiter (personal limit).** From the athlete's own
+   history:
+   - current value and season/lifetime best
+   - realistic gain rate per year, by training age, age-related decline,
+     and whether it's a rebuild to a previous best (faster) or a new
+     high (slower)
+   - runway to the target date
+   - established_base and return-from-layoff ramp rules
+
+   Output bands:
+   - realistic
+   - stretch
+   - unlikely: the athlete must explicitly acknowledge it; recorded like a
+     ConfirmationRecord
+   - beyond-ceiling: refused, per rule 1
+3. **Calibration anchors (Andrew, 2026-12-05, acceptance tests):**
+   - season-best FTP 278 W → a 300 W goal for 2027 (+8%) must come back
+     realistic or stretch
+   - a 360 W goal (+29%) must come back unlikely (a sharp warning), not
+     realistic
+   - 2:00 marathon with no running history → refused
+4. **Requirements:**
+   - Every rate and ceiling cites a library file; this replaces the
+     PROVISIONAL `MAX_REALISTIC_ANNUAL_GAIN_FRACTION`.
+   - Needs a research card on trainability: annual FTP/VO2/CSS/run-pace
+     gains by training age and masters decline, plus the record tables.
+     Source-verifying research goes to Fable.
+   - Uses the athlete's real data only (logged FTP/CSS history, races,
+     results). With no history in a sport, assume a novice with high
+     uncertainty and give a wide band, never "realistic" for an elite
+     target.
+
 Phase 3 -- `/goals` coach skill + backend tools (conversational).
 - Flow:
   1. look back (season_review)
