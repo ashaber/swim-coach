@@ -489,6 +489,167 @@ b. **Goal ideation (conversational, coach-side).** SMART goals are a
    conversational "goal discovery" capability sitting *before*
    SMART-goal-setting, not instead of it.
 
+### Update 2026-12-05 -- research, Jonathan/Derek interview, build plan
+
+**Trigger:** Andrew wants to run goal setting for 2027 right after the CX
+season ends (last race 2026-12-06). He doesn't arrive with an outcome that
+just needs a SMART wrapper -- he wants to be *guided through reflection* to
+the right goals, then optionally SMART-ify them, or skip SMART and keep the
+goal open.
+
+**Research (quick pass, abstracts only -- cite by title+author):**
+- Swann et al., "The (over)use of SMART goals for physical activity
+  promotion: A narrative review and critique" (Health Psychology Review):
+  SMART has no theory behind it, is applied inconsistently, and may cause
+  harm (pressure, then dropout). Swann's small walking study: open goals
+  felt less pressured than SMART goals, and participants were more
+  interested in repeating the session. Same author on both papers; small n.
+  => "Skip SMART, keep the goal open" is a legitimate end state.
+- Williamson, Swann & Bennett, sport goal-setting meta-analysis: process
+  goals d≈1.36 on performance, performance goals d≈0.44, outcome goals
+  d≈0.09. Specific goals did not beat non-specific ones.
+  => The outcome goal sets the direction; process goals are what the weekly
+  plan serves and tracks.
+- Sheldon & Elliot, self-concordance model: goals that come from the
+  athlete's own values get more sustained effort, and hitting them does more
+  for wellbeing. Replicated in sport (210 athletes).
+  => Find the "why" before choosing the goal.
+- Also in scope: Oettingen's WOOP / mental contrasting plus Gollwitzer's
+  implementation intentions (obstacles and if-then plans); motivational
+  interviewing's evoke-don't-tell stance. Not verified in this pass.
+
+**Jonathan & Derek Teel, Ask a Cycling Coach -- trusted source per Andrew
+(tag `Coach judgment:`, not [EVIDENCE]):**
+- *Is it really yours?* Are you choosing this because people expect someone
+  like you to do it, or because you want it? (Jared feeling he "should" race
+  MTB.)
+- *Discovery prompts:* "What's the coolest thing I'm personally capable of?";
+  break past races down into what you enjoyed most (prep, execution, what
+  you remember fondly) and look for that mix in something new.
+- *Real goal vs. announced number:* Derek's real goal was "how much vert can
+  I ride in 24h", but he announced "double Everest", which made it pass/fail.
+  Record the real goal alongside any number.
+- *No race is a valid goal:* in TrainerRoad's data the median athlete has
+  two races a season and ~80% have none, and they still improve.
+- *Accountability vs. pressure:* real accountability is someone with a say
+  in your life who knows why the goal matters (a spouse). Announcing it to
+  an audience is pressure: it works until it breaks you. Ask first: "Is
+  this for accountability, or for the dopamine hit?" For goals that run all
+  day (nutrition), get the household's agreement before starting.
+- *Plan for who you are now, not race-day you.* Something beats nothing;
+  treat "I'm all in" as a red flag. Coming back from a layoff, start at 5h a
+  week, not last year's 18.
+- *Consistency beats volume* (TrainerRoad vendor data, no methods
+  published): a steady 2-4 h/wk improved 20-minute power ~4x more than
+  8-10 h/wk with big swings.
+- *Setbacks:* when a new problem shows up, hold steady, fix it, then push
+  again.
+- *Self-worth is separate from results.* Post-race slump comes from saving
+  all the gratification for race day. Count wins along the way, and plan
+  the post-goal phase in advance: an intentional break, then maintenance,
+  plus a deadline for choosing the next goal. Celebrate in line with your
+  values, not with a rebound binge.
+- *Don't set a big goal before the body is ready* (Derek's Everest attempt
+  six weeks after his crash). Check the goal's timing against HealthStatus.
+- Dropped: "10x more likely if written down" (pop statistic).
+
+**Context for the first run (Andrew, 2026-12-05):** the CX season ends
+12-06. In the off-season he'll mix rock climbing, swimming/gym and skate
+skiing for mental freshness, so he's hungry to be back on the bike in
+spring. This is the "intentional break" step the interview should
+recognise. 2027 direction is ultra MTB (possibly 24h). Rock climbing has no
+`Sport` value yet (today it would be cross_train); per the full-load-ingest
+rule it must still count toward load.
+
+**Build plan** (each phase its own PR, test-first; build delegated to Sonnet):
+
+Phase 0 -- library card (no code). `library/50-goal-setting.md`: the
+research above with the evidence tags, the Jonathan/Derek points as
+`Coach judgment:`, and the question bank. One line each in INDEX and
+reference_list (they are always loaded, so keep the token budget small).
+
+Phase 1 -- data model + storage (engine).
+- `Goal` pydantic model (`schema_version`):
+  - id, athlete_id, created, status (draft / active / achieved / released /
+    revised), season label
+  - `level`: outcome | performance | process; `parent_id` links a process
+    goal to its outcome
+  - `statement` (the athlete's words) and `why` (the athlete's words,
+    verbatim)
+  - `real_goal` (the curiosity/aim behind any number)
+  - optional `metric` / `target_value` / `target_date` / `event_id`:
+    present means SMART-ified, absent means an open goal, and both are
+    valid
+  - `minimum_version` (what counts on a bad week)
+  - `obstacles[]` + `if_then[]` (WOOP)
+  - `shared_with` (free text: who knows and why; private by default)
+  - `after_plan` (break / maintenance / decide-by date)
+  - `review_on` date
+- Never deleted: a change retires the old goal (same pattern as
+  AthleteNote).
+- Storage: YAML + DB, mirroring the AthleteNote path; a `cli validate`
+  covering it; DB migration (applied manually -- see the
+  db-migrations-are-manual memory).
+- Replace the regex in `_check_goal_reality` with a structured read of a
+  performance goal (keep the regex as a fallback for old plans).
+
+Phase 2 -- engine reflection inputs (deterministic, no LLM).
+- `season_review(athlete, start, end)`:
+  - races and results/debriefs
+  - CTL peak and its date
+  - per-sport volume mix
+  - consistency, as the week-to-week SD of hours and the number of zero
+    weeks
+  - key sessions done vs. skipped
+  - injuries/health notes in the window
+  - the coach cites these numbers, never computes them itself
+- `goal_feasibility(goal, athlete, today)`: first slice of IDEA 010a:
+  - W/kg and FTP, and CSS pace, using the existing progression and age
+    constants
+  - runway (weeks to the target date) vs. the established_base and
+    return-from-layoff ramp rules
+  - returns advisory findings (realistic / stretch / unlikely + why),
+    never a block
+- Unit tests on fixture athletes.
+
+Phase 3 -- `/goals` coach skill + backend tools (conversational).
+- Flow:
+  1. look back (season_review)
+  2. why / values (self-concordance check)
+  3. diverge: the coach proposes candidates at all three levels, including
+     "no race"
+  4. reality check (goal_feasibility)
+  5. converge: one headline goal + supporting process goals, plus WOOP
+     obstacles and if-then plans
+  6. optional SMART pass; the athlete may decline
+  7. accountability and the after-plan
+- Coach style: ask, reflect back, evoke; one question at a time; save the
+  athlete's words verbatim.
+- Guardrails:
+  - goal timing against HealthStatus / pain → stop-and-assess
+  - identity/self-worth language → gentle probe
+  - never "great goal!" without feasibility
+- Backend tools: `get_season_review`, `check_goal_feasibility`,
+  `save_goal`, `list_goals`, `revise_goal`. Add the routing keyword for
+  goals.
+- Hand-off: active goals feed the macro `architecture` / season-macro
+  authoring; `/adapt` reads process goals and surfaces any that are due for
+  review (`review_on`).
+
+Phase 4 -- PWA (later, optional): a goals card on the plan view (headline,
+process goals with streaks, minimum version). Read-only first; the
+interview stays in chat.
+
+**Definition of done (phases 0-3):** unit tests green; Andrew completes a
+real 2027 goal interview in chat; the resulting Goal records validate, show
+up in the next macro authoring session, and come back up at the first
+review_on date.
+
+**Open questions:** whether rock climbing gets its own Sport value (load
+model, plus wellness questions such as finger/shoulder); whether
+season_review should also run automatically when a season's last A-race
+finishes.
+
 ## IDEA 011 - Goal-specific interval-structure research (the sharpen-phase content gap)
 
 Found live, not speculated: the established-base "sharpening" macro shape
