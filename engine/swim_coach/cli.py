@@ -26,7 +26,8 @@ import yaml
 from pydantic import ValidationError
 
 from swim_coach.event_groups import effective_target, find_event
-from swim_coach.feasibility import goal_feasibility, history_from_records
+from swim_coach.feasibility import acknowledge, goal_feasibility, history_from_records
+from swim_coach.goals import add_goal
 from swim_coach.formatting import iso_week_str
 from swim_coach.adapt import adapt_week
 from swim_coach.analysis import build_analysis_context
@@ -1998,6 +1999,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_goal_feas.add_argument("--target-date", dest="target_date", help="YYYY-MM-DD, default a 52-week runway")
     p_goal_feas.add_argument("--sport", help="bike|run|swim (informational)")
     p_goal_feas.add_argument("--as-of", dest="as_of", help="YYYY-MM-DD, default today")
+    p_add_goal = subparsers.add_parser(
+        "add-goal", help="save a goal from a YAML file (hard feasibility rail applies; goals are never deleted)"
+    )
+    p_add_goal.add_argument("--athlete", required=True)
+    p_add_goal.add_argument("--file", required=True, help="YAML with the Goal fields (level, statement, ...); id/created default")
+    p_add_goal.add_argument("--ack-words", dest="ack_words",
+                            help="the athlete's own words acknowledging an 'unlikely' band (only after telling them)")
 
     p_project = subparsers.add_parser(
         "project", help="compare training scenarios on projected load and freshness (advisory only)"
@@ -2257,7 +2265,38 @@ def _cmd_goal_feasibility(args: argparse.Namespace, store: StoreInterface) -> in
     return 0
 
 
+def _cmd_add_goal(args: argparse.Namespace, store: StoreInterface) -> int:
+    """Append a goal from `--file` through `goals.add_goal`, so the hard feasibility rail applies:
+    a beyond-ceiling goal is refused and an active 'unlikely' goal needs `--ack-words`."""
+    slug = args.athlete
+    try:
+        athlete = store.load_athlete(slug)
+    except Exception as exc:  # noqa: BLE001
+        return _error_from_exception(_error_label(store, slug, "profile.yaml"), exc)
+    try:
+        raw = yaml.safe_load(Path(args.file).read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        return _error(f"cannot read {args.file}: {exc}")
+    if not isinstance(raw, dict):
+        return _error(f"{args.file} must be a YAML mapping of Goal fields")
+    today = athlete_today(athlete)
+    feas = None
+    try:
+        goal = Goal.model_validate({"id": uuid4(), "created": today, "status": "active", **raw, "athlete_id": athlete.id})
+        history = history_from_records(store.list_threshold_records(slug), store.list_workouts(slug))
+        feas = goal_feasibility(goal, athlete, today, history)
+        if args.ack_words and feas.band == "unlikely":
+            goal.feasibility_ack = acknowledge(goal, feas, "athlete", args.ack_words, today, slug)
+        add_goal(athlete, goal, feasibility=feas, today=today, history=history)
+    except (ValidationError, ValueError) as exc:
+        return _error(str(exc), refused=bool(feas and feas.refused), needs_ack=bool(feas and feas.band == "unlikely"))
+    store.save_athlete(athlete)
+    print(json.dumps({"saved": True, "id": str(goal.id), "status": goal.status, "band": feas.band}))
+    return 0
+
+
 _COMMANDS = {
+    "add-goal": _cmd_add_goal,
     "goal-feasibility": _cmd_goal_feasibility,
     "validate": _cmd_validate,
     "zones": _cmd_zones,
