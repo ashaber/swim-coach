@@ -79,6 +79,7 @@ from swim_coach.parse_files import (
 )
 from swim_coach.plan import generate_week, scaffold_macro
 from swim_coach.plan_check import check_macro
+from swim_coach.season_review import season_review
 from swim_coach.lever_read import read_levers
 from swim_coach.progression import ProgressionRead, build_ledger
 from swim_coach.workout_builders import compile_workout
@@ -630,6 +631,22 @@ def _cmd_check_macro(args: argparse.Namespace, store: StoreInterface) -> int:
         today=as_of,
     )
     print(json.dumps({"athlete": slug, "as_of": as_of.isoformat(), **report.to_dict()}))
+    return 0
+
+
+def _cmd_season_review(args: argparse.Namespace, store: StoreInterface) -> int:
+    """Print the deterministic `season_review` for [--start, --end] as JSON (IDEA 010 Phase 2)."""
+    slug = args.athlete
+    try:
+        athlete = store.load_athlete(slug)
+    except Exception as exc:  # noqa: BLE001
+        return _error_from_exception(_error_label(store, slug, "profile.yaml"), exc)
+    try:
+        start, end = date.fromisoformat(args.start), date.fromisoformat(args.end)
+        review = season_review(athlete, store, start, end)
+    except ValueError as exc:
+        return _error(str(exc))
+    print(json.dumps(review.model_dump(mode="json")))
     return 0
 
 
@@ -1954,6 +1971,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_check_macro.add_argument("--as-of", dest="as_of", help="YYYY-MM-DD, default today")
 
+    p_season_review = subparsers.add_parser(
+        "season-review", help="deterministic season review (races, CTL, volume mix, consistency) as JSON"
+    )
+    p_season_review.add_argument("--athlete", required=True)
+    p_season_review.add_argument("--start", required=True, help="YYYY-MM-DD")
+    p_season_review.add_argument("--end", required=True, help="YYYY-MM-DD")
+
     p_progression = subparsers.add_parser(
         "progression", help="per-kind progression reads, week stimulus review and guardrail findings (advisory)"
     )
@@ -2208,6 +2232,7 @@ _COMMANDS = {
     "summarize": _cmd_summarize,
     "adapt": _cmd_adapt,
     "check-macro": _cmd_check_macro,
+    "season-review": _cmd_season_review,
     "progression": _cmd_progression,
     "project": _cmd_project,
     "parse-coach-text": _cmd_parse_coach_text,
