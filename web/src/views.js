@@ -21,6 +21,7 @@ import {
 import { timelineAnchorId } from './raceOverlayNav.js';
 import { TOOL_LABELS } from './chat.js';
 import { esc } from './html.js';
+import { renderGoalsCard } from './goals.js';
 import { buildDrill, buildRaceView } from './raceView.js';
 import { renderRaceCards, renderSectionDrill } from './raceViewRender.js';
 import { renderSessionIcon } from './icons.js';
@@ -1797,6 +1798,7 @@ export function renderApp(data, planSessionDetailId) {
   return `
     <div class="wrap">
       ${renderMasthead(athlete, event, events)}
+      ${renderGoalsCard(athlete?.goals)}
       ${renderWeeksSection(weeks, planSessionDetailId, sessionPush, allWeeksOpen, true, askCoach, athlete?.ftp_watts ?? null)}
       ${renderMacroSection(macro, event, weeks, events)}
       ${renderMacroPlanDetail(macro)}
