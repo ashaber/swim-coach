@@ -57,6 +57,7 @@ from swim_coach.load import CTL_TIME_CONSTANT_DAYS, ATL_TIME_CONSTANT_DAYS, sess
 from swim_coach.models import (
     Athlete,
     Event,
+    Goal,
     MacroPlan,
     MacroWeek,
     PlanCheckFinding,
@@ -1177,8 +1178,21 @@ def _check_bike_weeks_missing_load(
 _GOAL_PATTERN = re.compile(r"(\d+(?:\.\d+)?)\s*W\s*/\s*kg", re.IGNORECASE)
 
 
+def _structured_goal_wkg(goals: list[Goal], athlete: Athlete) -> float | None:
+    """W/kg target of the first active performance Goal with metric "wkg" or "ftp_watts"
+    (watts converted via athlete weight), else None."""
+    for goal in goals:
+        if goal.status != "active" or goal.level != "performance" or goal.target_value is None:
+            continue
+        if goal.metric == "wkg":
+            return goal.target_value
+        if goal.metric == "ftp_watts" and athlete.weight_kg:
+            return goal.target_value / athlete.weight_kg
+    return None
+
+
 def _check_goal_reality(
-    plan: MacroPlan, athlete: Athlete, today: date
+    plan: MacroPlan, athlete: Athlete, today: date, goals: list[Goal] | None = None
 ) -> PlanCheckFinding | None:
     """Implied rate of progress to a stated W/kg goal vs. a research-based
     (here: PROVISIONAL placeholder, see constants above) progression rate
@@ -1186,13 +1200,21 @@ def _check_goal_reality(
     approved plan. The goal is read from `plan.architecture`'s free text
     (Coach judgment: no structured goal field exists yet on any model;
     `architecture` is the coach's own written rationale, a natural place
-    to state a numeric target -- PR 3 may add a dedicated field)."""
-    if not plan.architecture or athlete.ftp_watts is None or athlete.weight_kg is None:
+    to state a numeric target).
+
+    The structured read comes first: an active performance `Goal` (metric "wkg" or
+    "ftp_watts"; `goals` defaults to `athlete.goals`). The `architecture` regex is kept only as
+    the fallback for plans written before goals existed. IDEA 010 Phase 1."""
+    if athlete.ftp_watts is None or athlete.weight_kg is None:
         return None
-    match = _GOAL_PATTERN.search(plan.architecture)
-    if match is None:
-        return None
-    goal_wkg = float(match.group(1))
+    goal_wkg = _structured_goal_wkg(athlete.goals if goals is None else goals, athlete)
+    if goal_wkg is None:
+        if not plan.architecture:
+            return None
+        match = _GOAL_PATTERN.search(plan.architecture)
+        if match is None:
+            return None
+        goal_wkg = float(match.group(1))
     current_wkg = athlete.ftp_watts / athlete.weight_kg
     if goal_wkg <= current_wkg:
         return None

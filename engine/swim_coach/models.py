@@ -84,6 +84,74 @@ class AthleteNote(BaseModel):
     active: bool = True
 
 
+GoalStatus = Literal["draft", "active", "achieved", "released", "revised"]
+GoalLevel = Literal["outcome", "performance", "process"]
+FeasibilityBand = Literal["realistic", "stretch", "unlikely", "beyond_ceiling"]
+
+
+class FeasibilityAck(BaseModel):
+    """Who acknowledged an "unlikely" feasibility band on a goal, when, and in their own
+    words -- modelled on `ConfirmationRecord`: `role` is "athlete" or "coach" (the human
+    coach acknowledging on the athlete's behalf, recorded as theirs, never passed off as the
+    athlete's), `id` is that person's athlete slug, `words` is their verbatim reasoning.
+    `band` is the band acknowledged and `summary` the engine's finding text at the time."""
+
+    role: Literal["athlete", "coach"] = "athlete"
+    id: str | None = None
+    acknowledged_on: date
+    band: FeasibilityBand
+    summary: str
+    words: str | None = None
+
+
+class Goal(BaseModel):
+    """One of the athlete's goals (IDEA 010). Stored on the athlete record like `AthleteNote`
+    and never deleted: revising a goal creates a new `Goal` and marks the old one
+    `status="revised"` with `retired_by` pointing at its replacement (see `goals.py`).
+
+    An OPEN goal (no `metric`/`target_value`) and a SMART-ified one (both set) are equally
+    valid -- open goals felt less pressured and held interest better than SMART ones in the
+    small studies reviewed in the goal-setting library card (50-goal-setting.md, IDEA 010 Phase 0), so "keep it open" is a legitimate
+    end state, not an unfinished one. `metric`/`target_value` are therefore both set or both
+    None. `statement` and `why` are the athlete's own words, verbatim; `real_goal` is the
+    curiosity behind any number. `level` is outcome/performance/process; a process or
+    performance goal points at its outcome goal via `parent_id`. `shared_with` is free text
+    (who knows and why); None means private."""
+
+    schema_version: int = 1
+    id: UUID
+    athlete_id: UUID
+    created: date
+    status: GoalStatus = "draft"
+    season: str | None = None
+    level: GoalLevel
+    parent_id: UUID | None = None
+    statement: str
+    why: str | None = None
+    real_goal: str | None = None
+    sport: str | None = None
+    metric: str | None = None
+    target_value: float | None = None
+    target_date: date | None = None
+    event_id: UUID | None = None
+    minimum_version: str | None = None
+    obstacles: list[str] = Field(default_factory=list)
+    if_then: list[str] = Field(default_factory=list)
+    shared_with: str | None = None
+    after_plan: str | None = None
+    review_on: date | None = None
+    feasibility_ack: FeasibilityAck | None = None
+    retired_by: UUID | None = None
+
+    @model_validator(mode="after")
+    def _check_goal(self) -> "Goal":
+        if (self.metric is None) != (self.target_value is None):
+            raise ValueError("metric and target_value must be both set or both None")
+        if self.parent_id is not None and self.parent_id == self.id:
+            raise ValueError("parent_id cannot equal the goal's own id")
+        return self
+
+
 SetupKind = Literal["clothing", "tires", "bike_setup"]
 SetupOutcome = Literal["worked", "too_cold", "too_hot", "didnt_work", "unknown"]
 
@@ -401,6 +469,9 @@ class Athlete(BaseModel):
     # Durable free-text preferences and facts the coach remembers and applies (see AthleteNote).
     # Stored on the athlete record, so it needs no migration. Additive/optional.
     notes: list[AthleteNote] = Field(default_factory=list)
+    # Goals (IDEA 010), never deleted -- revising retires the old one (see Goal / goals.py).
+    # Stored on the athlete record like `notes`, so it needs no migration. Additive/optional.
+    goals: list[Goal] = Field(default_factory=list)
     # Post-race/key-session interview history (see RaceDebrief). Same "stored on the athlete,
     # never deleted, no migration" shape as `notes` -- additive/optional.
     race_debriefs: list[RaceDebrief] = Field(default_factory=list)
