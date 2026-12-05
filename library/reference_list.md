@@ -2286,6 +2286,11 @@ citations; no scientific claim attaches to these links):
 - **✓ Scoz R.D. et al. (2021)** — Validation of a 3D camera system for cycling analysis — *Sensors* 21(13). `47`.
 - **~ Braeckevelt et al. (2019)** — The need for data-driven bike fitting: data study of subjective expert fitting — icSPORTS; conference abstract, not re-checked. `47`.
 
+## Goal setting and feasibility (grounds `50`, `51`)
+
+- **✓** Swann 2023 *Health Psychol Rev* SMART critique; Williamson/Swann/Bennett 2022 *Int Rev Sport Exerc Psychol* goal meta-analysis; Sheldon & Elliot 1999 *JPSP* self-concordance; Gollwitzer 1999 *Am Psychol*; Hardy/Jones/Gould 1996 book; Miller & Rollnick 2013 MI book; Tanaka & Seals 2008 *J Physiol*; Donato 2003 *J Appl Physiol*; Neal 2013 *J Appl Physiol*; Rønnestad 2014 *SJMSS*; Bacon 2013 *PLoS ONE*; Valenzuela 2022 *IJSPP* (abstracts only). `50`, `51`.
+- **~** Oettingen WOOP titles, Joyner 1993, Mujika & Padilla 2000 Part I, Jones & Carter 2000, Lepers 2016 figures are secondary or abstract-level; TrainerRoad/Garmin tables are vendor data. `50`, `51`.
+
 ## Corrections log
 
 Provenance of the fixes applied while curating this list:

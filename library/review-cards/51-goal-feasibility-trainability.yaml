@@ -1,0 +1,28 @@
+schema_version: 1
+file: 51-goal-feasibility-trainability.md
+added: '2026-12-05'
+cards:
+- section: sport-ceilings-running-swimming-cycling-records
+  heading: 'Sport ceilings: running, swimming, cycling records'
+  summary: Current world records for running, swimming and cycling, with dates checked and unverified items flagged; the men's
+    marathon record is 1:59:30.
+  recommendation: Refuse goals at or beyond the age-adjusted ceiling unless the athlete's own history is near it.
+  content_hash: 026ff93891e400feee55f4c44d963aaf4a520dd0834bb715c245168b10af1ac6
+- section: age-adjustment-of-ceilings
+  heading: Age adjustment of ceilings
+  summary: Endurance performance holds to about 35, then declines modestly, steeper after 60; the engine uses 0.7 percent
+    per year from 35.
+  recommendation: Scale ceilings and expected gains by the age factor.
+  content_hash: da5a4c0e9b1c57bde35e814b68110268ca72232db52f7f6eb14161f06cf9f2c4
+- section: trainability-realistic-gain-per-year
+  heading: 'Trainability: realistic gain per year'
+  summary: Trained athletes gain only a few percent a year; gains shrink with training age and rebuilding to a prior best
+    is faster than a new high.
+  recommendation: Use the annual gain table by training age and say which constants are judgment.
+  content_hash: c74e691efcb373563a0111cf9b414119c0bf6ac36ee9cab729ed0c992a92a25e
+- section: band-thresholds-for-the-checker
+  heading: Band thresholds for the checker
+  summary: Realistic, stretch, unlikely and beyond-ceiling bands from required gain versus annual allowance; 278 to 300 W
+    is stretch, 360 W unlikely, a 2:00 marathon refused.
+  recommendation: Run the checker before praising any goal and require acknowledgment for unlikely goals.
+  content_hash: 847388dc3f6b4a9185453a8d3beaae7dc02b51bdf4038937783b9c231063bdf2
