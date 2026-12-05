@@ -53,6 +53,7 @@ from typing import Literal
 
 from swim_coach.adapt import SINGLE_SESSION_STEP_CAP
 from swim_coach.event_groups import planning_targets
+from swim_coach.feasibility import FeasibilityHistory, goal_feasibility
 from swim_coach.load import CTL_TIME_CONSTANT_DAYS, ATL_TIME_CONSTANT_DAYS, session_target_load_au
 from swim_coach.models import (
     Athlete,
@@ -1178,21 +1179,42 @@ def _check_bike_weeks_missing_load(
 _GOAL_PATTERN = re.compile(r"(\d+(?:\.\d+)?)\s*W\s*/\s*kg", re.IGNORECASE)
 
 
-def _structured_goal_wkg(goals: list[Goal], athlete: Athlete) -> float | None:
-    """W/kg target of the first active performance Goal with metric "wkg" or "ftp_watts"
-    (watts converted via athlete weight), else None."""
+def _structured_goal(goals: list[Goal]) -> Goal | None:
+    """The first active performance Goal with metric "wkg" or "ftp_watts", else None."""
     for goal in goals:
-        if goal.status != "active" or goal.level != "performance" or goal.target_value is None:
-            continue
-        if goal.metric == "wkg":
-            return goal.target_value
-        if goal.metric == "ftp_watts" and athlete.weight_kg:
-            return goal.target_value / athlete.weight_kg
+        if (goal.status == "active" and goal.level == "performance" and goal.target_value is not None
+                and goal.metric in ("wkg", "ftp_watts")):
+            return goal
     return None
 
 
+def _feasibility_goal_finding(
+    goal: Goal, athlete: Athlete, today: date, history: FeasibilityHistory | None
+) -> PlanCheckFinding | None:
+    """Advisory finding from `goal_feasibility` (library/51) for a structured goal: nothing when
+    the band is realistic/stretch, a finding when it is unlikely or beyond the ceiling."""
+    result = goal_feasibility(goal, athlete, today, history)
+    if result.band not in ("unlikely", "beyond_ceiling"):
+        return None
+    goal_wkg = goal.target_value if goal.metric == "wkg" else goal.target_value / athlete.weight_kg
+    return PlanCheckFinding(
+        id="goal-reality-check",
+        severity="high" if result.band == "beyond_ceiling" else "medium",
+        evidence=f"Goal {goal_wkg:.1f} W/kg banded {result.band}: " + "; ".join(result.evidence),
+        consequence=(
+            "The target is beyond the age-adjusted human ceiling and cannot be planned toward."
+            if result.band == "beyond_ceiling"
+            else "The target is above the stretch allowance for this athlete's baseline, training age "
+                 "and runway; it needs an explicit acknowledgement."
+        ),
+        fix="Set an interim, reachable goal for this season; revisit the long-range target yearly. "
+            f"See {result.library}.",
+    )
+
+
 def _check_goal_reality(
-    plan: MacroPlan, athlete: Athlete, today: date, goals: list[Goal] | None = None
+    plan: MacroPlan, athlete: Athlete, today: date, goals: list[Goal] | None = None,
+    history: FeasibilityHistory | None = None,
 ) -> PlanCheckFinding | None:
     """Implied rate of progress to a stated W/kg goal vs. a research-based
     (here: PROVISIONAL placeholder, see constants above) progression rate
@@ -1203,18 +1225,21 @@ def _check_goal_reality(
     to state a numeric target).
 
     The structured read comes first: an active performance `Goal` (metric "wkg" or
-    "ftp_watts"; `goals` defaults to `athlete.goals`). The `architecture` regex is kept only as
-    the fallback for plans written before goals existed. IDEA 010 Phase 1."""
+    "ftp_watts"; `goals` defaults to `athlete.goals`) is judged by `feasibility.goal_feasibility`
+    (IDEA 010 Phase 2b, library/51) -- the PROVISIONAL gain constants no longer apply to it. The
+    `architecture` regex (and the old flat-rate maths) is kept only as the fallback for plans
+    written before goals existed."""
     if athlete.ftp_watts is None or athlete.weight_kg is None:
         return None
-    goal_wkg = _structured_goal_wkg(athlete.goals if goals is None else goals, athlete)
-    if goal_wkg is None:
-        if not plan.architecture:
-            return None
-        match = _GOAL_PATTERN.search(plan.architecture)
-        if match is None:
-            return None
-        goal_wkg = float(match.group(1))
+    structured = _structured_goal(athlete.goals if goals is None else goals)
+    if structured is not None:
+        return _feasibility_goal_finding(structured, athlete, today, history)
+    if not plan.architecture:
+        return None
+    match = _GOAL_PATTERN.search(plan.architecture)
+    if match is None:
+        return None
+    goal_wkg = float(match.group(1))
     current_wkg = athlete.ftp_watts / athlete.weight_kg
     if goal_wkg <= current_wkg:
         return None

@@ -211,8 +211,9 @@ def goal_feasibility(
     spec = _SPECS.get(metric)
     if spec is None:
         return _unmodelled(metric, target, f"no feasibility model for metric {metric}")
-    ev: list[str] = []
-    res = FeasibilityResult(metric=metric, target_value=target, evidence=ev)
+
+    res = FeasibilityResult(metric=metric, target_value=target)
+    ev = res.evidence
 
     age = age_years(athlete.dob, today)
     if age is None:

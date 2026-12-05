@@ -621,3 +621,11 @@ def test_goal_reality_open_goal_without_metric_is_skipped():
     athlete = _goal_athlete()
     athlete.goals.append(_structured_goal(athlete, metric=None, target_value=None))
     assert _goal_finding(_plan_no_goal_text(), athlete) is None
+
+
+def test_goal_reality_structured_goal_uses_feasibility_bands():
+    athlete = _goal_athlete()  # 245 W / 70 kg, age 58 -> age-adjusted ceiling ~5.45 W/kg
+    athlete.goals.append(_structured_goal(athlete, target_value=7.0))
+    finding = _goal_finding(_plan_no_goal_text(), athlete)
+    assert finding is not None and finding.severity == "high" and "beyond_ceiling" in finding.evidence
+    assert "library/51" in finding.fix

@@ -71,7 +71,7 @@ def test_marathon_no_history_is_beyond_ceiling_and_add_goal_raises():
     a = _athlete()
     g = _goal(a, "marathon_time_s", 7200.0)
     r = goal_feasibility(g, a, TODAY)
-    assert r.band == "beyond_ceiling" and r.refused
+    assert r.band == "beyond_ceiling" and r.refused and "human ceiling" in r.evidence[0]
     assert r.ceiling_value == pytest.approx(7170 / age_factor(44.99 + 0.01), rel=1e-3)
     with pytest.raises(ValueError, match="beyond"):
         add_goal(a, g, today=TODAY)
