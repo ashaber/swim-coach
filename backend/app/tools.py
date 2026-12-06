@@ -252,6 +252,15 @@ from swim_coach.session_lookup import (
 from swim_coach.store import StoreInterface
 from swim_coach.temperature import device_temp_view, f_to_c
 from app.bike_fit_tool import handle_get_bike_fit as _handle_get_bike_fit
+from app.goal_tools import (
+    GOAL_TOOL_SCHEMAS,
+    handle_check_goal_feasibility as _handle_check_goal_feasibility,
+    handle_get_season_review as _handle_get_season_review,
+    handle_list_goals as _handle_list_goals,
+    handle_revise_goal as _handle_revise_goal,
+    handle_save_goal as _handle_save_goal,
+    handle_set_goal_status as _handle_set_goal_status,
+)
 from app.setup_log import MAX_ENTRIES as _SETUP_MAX, TEMP_WINDOW_C, device_temp_for, entry_view as _setup_entry_view, matches_temp
 from swim_coach.taper_search import (
     MIN_TAPER_RUNWAY_DAYS,
@@ -1229,6 +1238,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
     },
+    *GOAL_TOOL_SCHEMAS,
     {
         "name": "get_bike_fit",
         "description": (
@@ -9447,6 +9457,12 @@ def build_tool_handlers(
             input_data, store=store, slug=slug
         ),
         "get_bike_fit": lambda input_data: _handle_get_bike_fit(input_data, store=store, slug=slug),
+        "get_season_review": lambda input_data: _handle_get_season_review(input_data, store=store, slug=slug),
+        "check_goal_feasibility": lambda input_data: _handle_check_goal_feasibility(input_data, store=store, slug=slug),
+        "save_goal": lambda input_data: _handle_save_goal(input_data, store=store, slug=slug),
+        "list_goals": lambda input_data: _handle_list_goals(input_data, store=store, slug=slug),
+        "revise_goal": lambda input_data: _handle_revise_goal(input_data, store=store, slug=slug),
+        "set_goal_status": lambda input_data: _handle_set_goal_status(input_data, store=store, slug=slug),
         "update_race_checklist": lambda input_data: _handle_update_race_checklist(
             input_data, store=store, slug=slug
         ),

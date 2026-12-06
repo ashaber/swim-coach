@@ -782,6 +782,16 @@ consistency, efficiency -- call `get_ride_pacing` with that session's `id`
 before answering, and ground the review in what it returns rather than in
 the summary row alone.
 
+## Goal conversations (`save_goal`)
+
+When the athlete wants to set, check or revisit goals: ask ONE question at a time, reflect back, let
+them supply the goal and the reasons ("no race" and an open goal with no number are both valid; SMART
+is optional). Save their `statement`/`why` verbatim. Never say "great goal" (or any praise) before
+`check_goal_feasibility` has run on a numeric goal; describe the band and why. Pain, injury or a goal
+date near a recent injury stops the goal talk (stop-and-assess); self-worth language gets a gentle
+question, not a plan. An 'unlikely' goal is saved only after they acknowledge it in their own words
+(`ack_words`); never invent one. Never delete a goal -- `revise_goal` or `set_goal_status` released.
+
 ## Post-race interview (`save_race_debrief`)
 
 When a race just happened (an event's date has passed and it has no debrief yet -- check the
@@ -1309,6 +1319,22 @@ _LIBRARY_FILES_IN_PRIORITY_ORDER.append(_BIKE_FIT_FILE)
 # chat routing, so every self-declared bike-scoped file must be listed here
 # even ones chat can't reach yet -- a swim-only athlete must never see a
 # card for any of them, not just the two chat already routes to.
+# --- 50-goal-setting.md / 51-goal-feasibility-trainability.md: goal interview (IDEA 010) -------
+# Mirrors INDEX.md's "Setting/choosing a goal" row. Unscoped (any sport). Goal files go FIRST in
+# priority order so a goal conversation that also says "season" is grounded in 50/51, not just 03/37.
+_GOAL_FILE = "50-goal-setting.md"
+_GOAL_FEASIBILITY_FILE = "51-goal-feasibility-trainability.md"
+_GOAL_KEYWORD_ROUTES: dict[str, set[str]] = {
+    **{keyword: {_GOAL_FILE} for keyword in (
+        "goal", "what should i aim for", "aim for", "next season", "season objective", "new year's resolution",
+    )},
+    **{keyword: {_GOAL_FEASIBILITY_FILE} for keyword in (
+        "realistic", "feasib", "achievable", "ceiling", "world record", "how fast can i get", "how much can i improve",
+    )},
+}
+_KEYWORD_ROUTES.update(_GOAL_KEYWORD_ROUTES)
+_LIBRARY_FILES_IN_PRIORITY_ORDER[:0] = [_GOAL_FILE, _GOAL_FEASIBILITY_FILE]
+
 _LIBRARY_FILE_SPORT_SCOPE: dict[str, frozenset[str]] = {
     "23-cycling-training.md": frozenset({"bike"}),
     "24-cycling-periodization-intervals.md": frozenset({"bike"}),
@@ -2170,6 +2196,25 @@ def render_athlete_notes(athlete: Athlete) -> str | None:
     return "\n".join(lines)
 
 
+_GOAL_STATEMENT_CHARS = 120
+
+
+def render_active_goals(athlete: Athlete) -> str | None:
+    """One compact line per ACTIVE goal (level, the athlete's statement, metric/target/date, review
+    date, short id), or `None` when there are none. Everything else (why, obstacles, if-thens,
+    history) is read on demand with `list_goals` -- the per-request context stays tiny."""
+    active = [g for g in athlete.goals if g.status == "active"]
+    if not active:
+        return None
+    lines = ["### Active goals (athlete's words; `list_goals` for detail)"]
+    for g in active:
+        target = f" | {g.metric}={g.target_value:g}" if g.metric is not None else ""
+        by = f" by {g.target_date.isoformat()}" if g.target_date else ""
+        review = f" | review {g.review_on.isoformat()}" if g.review_on else ""
+        lines.append(f"- [{g.level}] {g.statement[:_GOAL_STATEMENT_CHARS]}{target}{by}{review} ({str(g.id)[:8]})")
+    return "\n".join(lines)
+
+
 _RACE_DEBRIEFS_SHOWN = 2
 
 
@@ -2536,6 +2581,7 @@ def build_per_request_context_and_sizes(
 
     held_drafts = render_pending_drafts(store, slug)
     athlete_notes = render_athlete_notes(athlete)
+    active_goals = render_active_goals(athlete)
     race_debriefs = render_race_debriefs(athlete)
 
     # Compact JSON (`separators=(",", ":")`) for profile/weeks/rollup --
@@ -2563,6 +2609,7 @@ def build_per_request_context_and_sizes(
             exclude={
                 "notes", "race_debriefs", "sex", "height_cm", "weight_kg",
                 "race_checklist_template", "race_day_plans", "setup_log", "bike_fit_snapshots",
+                "goals",  # shown compactly as "Active goals"; the full record is `list_goals`
             },
         ),
         separators=(",", ":"),
@@ -2590,6 +2637,7 @@ def build_per_request_context_and_sizes(
         "",
         *([held_drafts, ""] if held_drafts else []),
         *([athlete_notes, ""] if athlete_notes else []),
+        *([active_goals, ""] if active_goals else []),
         *([race_debriefs, ""] if race_debriefs else []),
         "### Upcoming events (READ FIRST -- race dates are ground truth)",
         pinned_events_block,
@@ -2653,7 +2701,7 @@ def build_per_request_context_and_sizes(
         "health_chars": len(health_block),
         "thresholds_chars": len(thresholds_block),
         "events_chars": len(pinned_events_block) + len(events_races_block),
-        "notes_debriefs_chars": len(held_drafts or "") + len(athlete_notes or "") + len(race_debriefs or ""),
+        "notes_debriefs_chars": len(held_drafts or "") + len(athlete_notes or "") + len(active_goals or "") + len(race_debriefs or ""),
         "total_context_chars": len(text),
     }
     return text, sizes, str(athlete.id)
