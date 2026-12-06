@@ -16,6 +16,11 @@ computed once per analysis and stored (`WorkoutAnalytics.laps`):
    direction (the watch's auto-lap fired on a return leg passing the mark the other way) is folded
    into the preceding lap (`merged`). Then fill missed laps: a lap well over one typical lap long that contains a GPS crossing of the mark
    (`gps_laps.mark_crossings`) is cut there. With no usable device laps, the crossings alone make the laps.
+   When a race yields no pair of comparable laps (a separate start chute never ridden again: the mark
+   at the race start is never crossed), the mark becomes the FINISH LINE: the activity's last fix,
+   heading as on the way in. Laps are then its crossings, the stretch before the first one is the start
+   lap, and a lap spanning several (one huge device lap) is cut there. Only when the track passed it
+   before the end (the finish is on a loop); otherwise nothing changes.
    A crossing only counts in the mark's own direction of travel (`gps_laps.GPS_LAP_HEADING_TOL_DEG`):
    a course that runs back past the mark the other way does not cut a lap there.
 5. Flag each lap: `start_lap` (begins at the race start away from the mark) and `comparable` (starts
@@ -31,7 +36,7 @@ from dataclasses import dataclass
 from statistics import median
 from typing import Sequence
 
-from swim_coach.gps_laps import GPS_LAP_MIN_DURATION_S, detect_gps_laps, mark_crossings, mark_heading, same_direction
+from swim_coach.gps_laps import GPS_LAP_MIN_DURATION_S, detect_gps_laps, heading_at_index, mark_crossings, mark_heading, same_direction
 from swim_coach.lap_normalise import START_LINE_RADIUS_M, combine_laps, merge_double_trigger_laps, metres_apart, start_point
 from swim_coach.models import CanonicalLap, CanonicalLapSource, WorkoutLap
 from swim_coach.mtb_dynamics import mean_present, window_indices
@@ -203,6 +208,34 @@ def _gps_spans(series: dict, race_start_s: float | None) -> list[_Span]:
     return [_Span(g.start_s, g.end_s, "gps", trimmed=race_start_s is not None and k == 0) for k, g in enumerate(found)]
 
 
+def _finish_mark(series: dict, race_start_s: float) -> _Mark | None:
+    """The finish line, for a course whose start is a separate chute never ridden again: the activity's
+    last fix (athletes stop just past the line), with the direction of travel on the way in (the last
+    moving heading before the stop)."""
+    t_s, lat = series["t_s"], series.get("lat") or []
+    end = next((i for i in range(len(t_s) - 1, -1, -1) if t_s[i] >= race_start_s and i < len(lat) and lat[i] is not None), None)
+    point = start_point(series, t_s[end]) if end is not None else None
+    if point is None:
+        return None
+    heading = next((h for i in range(end, -1, -1) if t_s[i] >= race_start_s and (h := heading_at_index(series, i)) is not None), None)
+    return _Mark(point, heading)
+
+
+def _finish_line_laps(spans: list[_Span], series: dict, race_start_s: float) -> list[CanonicalLap]:
+    """Laps cut at the finish line (library/32): empty unless the finish is on a loop, i.e. the track
+    passes it, in its own direction, at least once before the end. Everything before the first
+    crossing is the start lap."""
+    mark = _finish_mark(series, race_start_s)
+    if mark is None:
+        return []
+    crossings = mark_crossings(series, mark.point, from_s=race_start_s, reference_heading=mark.heading)
+    if len(crossings) < 2:
+        return []
+    typical_s = median(b - a for a, b in zip(crossings, crossings[1:]))
+    result = _finish(_fill_missed_laps(spans, series, mark, typical_s), series, mark)
+    return result if _comparable_pair(result) else []
+
+
 def _typical_s(laps: Sequence[CanonicalLap], series: dict, mark: _Mark | None) -> float | None:
     group = [l for l in _best_group(laps, series, mark) if l.source in ("device", "merged")]
     return median(l.duration_s for l in group) if group else None
@@ -259,4 +292,7 @@ def build_canonical_laps(
         alt = _finish(_gps_spans(series, race_start_s), series, alt_mark)
         if _comparable_pair(alt):
             return alt
+        finish = _finish_line_laps(spans, series, race_start_s) if race_start_s is not None else []
+        if finish:
+            return finish
     return result
