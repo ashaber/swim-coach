@@ -1,0 +1,47 @@
+schema_version: 1
+file: 50-goal-setting.md
+added: '2026-12-05'
+cards:
+- section: smart-goals-are-a-validation-tool-not-a-discovery-tool
+  heading: SMART goals are a validation tool, not a discovery tool
+  summary: SMART has weak theory and may add pressure; keeping a goal open is a legitimate end state.
+  recommendation: Offer an open goal alongside any numbered SMART version and let the athlete choose.
+  content_hash: c1e6c63294d4e230b2f8bbb9406ac29989d0e4ac44a5c67f6c023e064c3dc14c
+- section: goal-level-matters-process-goals-carry-the-effect
+  heading: 'Goal level matters: process goals carry the effect'
+  summary: Process goals show the largest effect on performance, outcome goals the smallest; specific goals did not beat non-specific
+    ones.
+  recommendation: Pair each outcome goal with a process goal the weekly plan can track.
+  content_hash: f39182afa1df588047efa7831202c85063642feb728f25feb1b4f830db52812d
+- section: find-the-why-before-the-number
+  heading: Find the "why" before the number
+  summary: Goals that come from the athlete's own values get more sustained effort and wellbeing benefit.
+  recommendation: Ask why the goal matters before choosing the number.
+  content_hash: 308b7d959fd2e7112920e48a5e926e4e0714a2ddd2a435d300bcd7a3cb999335
+- section: obstacles-and-if-then-plans
+  heading: Obstacles and if-then plans
+  summary: Naming the likeliest obstacle and an if-then plan helps close the gap between intention and action.
+  recommendation: Record at least one obstacle and one if-then for each active goal.
+  content_hash: 661dd9f932a566fe9bc3d2085919a97ff2e3d438b9154afa971ef3795964eea8
+- section: conversation-stance-evoke-don-t-tell
+  heading: 'Conversation stance: evoke, don''t tell'
+  summary: Motivational interviewing supplies the ask, reflect, and evoke stance for the goal interview.
+  recommendation: Ask open questions and let the athlete supply the goal and reasons.
+  content_hash: e88bbf62c136462852b429a638dfbec941d47d1031380b4c40ca229e0948876c
+- section: practitioner-points-jonathan-and-derek-teel-ask-a-cycling-coach
+  heading: Practitioner points (Jonathan and Derek Teel, Ask a Cycling Coach)
+  summary: 'Practitioner judgment from Ask a Cycling Coach: own your goal, record the real aim, plan the after-goal phase,
+    separate self-worth from results.'
+  recommendation: Use as prompts and guardrails; say it is coach judgment, not research.
+  content_hash: f60451559e82c4c412096c1a48870c07d12a0d831e17019d212bf8d96aaef113
+- section: interview-question-bank
+  heading: Interview question bank
+  summary: 'A seven-step question bank: look back, why, diverge, reality, converge with WOOP, optional SMART, accountability
+    and after-plan.'
+  recommendation: Ask one question at a time and save the athlete's words verbatim.
+  content_hash: 10d30d8c19a18d6b4f1ca57de22005816a86404dc12254a7b11f726137b85af6
+- section: guardrails
+  heading: Guardrails
+  summary: Never praise a goal before feasibility; probe self-worth language; stop on pain or injury timing.
+  recommendation: Run feasibility first and route any pain report to stop-and-assess.
+  content_hash: 1070a186b1fd6012946263e61a73d3d0879941821a4524fcb8316b4013d8bc25
