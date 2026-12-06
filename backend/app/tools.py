@@ -251,6 +251,7 @@ from swim_coach.session_lookup import (
 )
 from swim_coach.store import StoreInterface
 from swim_coach.temperature import device_temp_view, f_to_c
+from app.library_tool import handle_read_library as _handle_read_library
 from app.bike_fit_tool import handle_get_bike_fit as _handle_get_bike_fit
 from app.setup_log import MAX_ENTRIES as _SETUP_MAX, TEMP_WINDOW_C, device_temp_for, entry_view as _setup_entry_view, matches_temp
 from swim_coach.taper_search import (
@@ -959,6 +960,23 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                 },
             },
             "required": ["query"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "read_library",
+        "description": (
+            "Read a research-library card (or one `## ` section) when the conversation needs "
+            "grounding not already in context. Pick the card from INDEX by meaning, not keywords. "
+            "`file`: card number, filename, slug, or INDEX."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "file": {"type": "string", "description": "e.g. '50', '50-goal-setting.md', 'goal-setting', 'INDEX'."},
+                "section": {"type": "string", "description": "Optional `## ` heading text (substring); large cards need it."},
+            },
+            "required": ["file"],
             "additionalProperties": False,
         },
     },
@@ -9415,6 +9433,9 @@ def build_tool_handlers(
             input_data, store=store, slug=slug, expert_mode=expert_mode
         ),
         "lookup_reference": lambda input_data: _handle_lookup_reference(
+            input_data, library_dir=library_dir, request_id=request_id
+        ),
+        "read_library": lambda input_data: _handle_read_library(
             input_data, library_dir=library_dir, request_id=request_id
         ),
         "record_health_status": lambda input_data: _handle_record_health_status(

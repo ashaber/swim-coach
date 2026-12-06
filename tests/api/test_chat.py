@@ -94,6 +94,7 @@ def test_request_shape_includes_tools(client, fake_claude_chat_factory) -> None:
         "flag_for_coach_review",
         "log_app_feedback",
         "lookup_reference",
+        "read_library",
         "record_health_status",
         "resolve_health_status",
         "record_threshold_test",

@@ -221,6 +221,8 @@ answer must still be a grounded, accurate one.
    by URL or PubMed/PMC ID -- older identifiers elsewhere in this project
    were fabricated. Reference entries for the routed topic files are
    attached to the message; call `lookup_reference` for any other source.
+   If a topic needs research grounding that isn't already loaded, call
+   `read_library` (pick the card from INDEX) rather than answering from memory.
 2. Every claim still has to be grounded in the library, but how much of the
    evidence machinery you show the asker depends on the "Asker mode" line in
    the per-request context below:

@@ -42,8 +42,8 @@ TRIAGE_TOOL_NAME = "triage"
 
 # Read-only coach tools Haiku may call: exactly save_claims.READ_ONLY_TOOLS (pure reads, each
 # verified against its handler in app/tools.py), in sorted order so the tools prefix is cache-stable.
-# `lookup_reference` is the library reference-list lookup; the library topic files themselves already
-# ride the prompt, and there is no separate read-file tool. Writes, pushes, drafts and side-effect
+# `lookup_reference` is the library reference-list lookup; `read_library` reads any library card or
+# `## ` section on demand (pure read, output capped by its large-card headings mode). Writes, pushes, drafts and side-effect
 # tools are never here by construction (see save_claims for the classification).
 HAIKU_TOOL_ALLOWLIST: tuple[str, ...] = tuple(sorted(READ_ONLY_TOOLS))
 
