@@ -56,6 +56,12 @@ Also read (don't recompute):
   prior injury/illness history, a scheduled long-swim milestone, a known
   format-switch decision point).
 
+Goals: read `goals` in `athletes/<slug>/profile.yaml` (active ones). Frame
+the week around any active **process** goals (what would make this week a win,
+using the goal's `minimum_version` on a hard week). If a goal's `review_on` is
+today or earlier, surface it and offer the `/goals` revisit (revise, keep, or
+release); never edit or drop a goal silently.
+
 ## 2. Race weekend, or an ordinary week?
 
 If a race (or key event) happened this week, follow `library/37`'s

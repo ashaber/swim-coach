@@ -64,6 +64,9 @@ WRITE_TOOLS: dict[str, str] = {
     "set_race_start": "updated",
     "set_race_week_checklist": "persisted",
     "update_race_checklist": "updated",
+    "save_goal": "saved",
+    "revise_goal": "saved",
+    "set_goal_status": "updated",
 }
 
 # Every other real tool, classified once (tests/api/test_write_tools_registry.py fails when a real
@@ -89,7 +92,11 @@ READ_ONLY_TOOLS: frozenset[str] = frozenset({
 # READ_ONLY_TOOLS on purpose: that set IS the Haiku router's allowlist, and this tool is not on it.
 PROGRESSION_READ_ONLY_TOOLS: frozenset[str] = frozenset({"get_progression"})
 # Draft/check tools that never persist (propose_adaptation always returns persisted: false).
-DRAFT_ONLY_TOOLS: frozenset[str] = frozenset({"propose_adaptation", "check_plan"})
+# The goal reads (get_season_review, check_goal_feasibility, list_goals) never persist either; they stay
+# out of READ_ONLY_TOOLS because that set IS the Haiku router's allowlist.
+DRAFT_ONLY_TOOLS: frozenset[str] = frozenset({
+    "propose_adaptation", "check_plan", "get_season_review", "check_goal_feasibility", "list_goals",
+})
 # Side effects outside the plan/profile: workout analytics/series writes, device/calendar pushes,
 # feedback rows, thread muting.
 SIDE_EFFECT_TOOLS: frozenset[str] = frozenset({

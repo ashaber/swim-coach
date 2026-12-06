@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import statistics
+import uuid
 from datetime import date, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -25,6 +26,8 @@ import yaml
 from pydantic import ValidationError
 
 from swim_coach.event_groups import effective_target, find_event
+from swim_coach.feasibility import acknowledge, goal_feasibility, history_from_records
+from swim_coach.goals import add_goal
 from swim_coach.formatting import iso_week_str
 from swim_coach.adapt import adapt_week
 from swim_coach.analysis import build_analysis_context
@@ -61,6 +64,7 @@ from swim_coach.models import (
     Athlete,
     Event,
     Feedback,
+    Goal,
     HealthStatus,
     MacroPlan,
     Session,
@@ -79,6 +83,7 @@ from swim_coach.parse_files import (
 )
 from swim_coach.plan import generate_week, scaffold_macro
 from swim_coach.plan_check import check_macro
+from swim_coach.season_review import season_review
 from swim_coach.lever_read import read_levers
 from swim_coach.progression import ProgressionRead, build_ledger
 from swim_coach.workout_builders import compile_workout
@@ -630,6 +635,22 @@ def _cmd_check_macro(args: argparse.Namespace, store: StoreInterface) -> int:
         today=as_of,
     )
     print(json.dumps({"athlete": slug, "as_of": as_of.isoformat(), **report.to_dict()}))
+    return 0
+
+
+def _cmd_season_review(args: argparse.Namespace, store: StoreInterface) -> int:
+    """Print the deterministic `season_review` for [--start, --end] as JSON (IDEA 010 Phase 2)."""
+    slug = args.athlete
+    try:
+        athlete = store.load_athlete(slug)
+    except Exception as exc:  # noqa: BLE001
+        return _error_from_exception(_error_label(store, slug, "profile.yaml"), exc)
+    try:
+        start, end = date.fromisoformat(args.start), date.fromisoformat(args.end)
+        review = season_review(athlete, store, start, end)
+    except ValueError as exc:
+        return _error(str(exc))
+    print(json.dumps(review.model_dump(mode="json")))
     return 0
 
 
@@ -1954,6 +1975,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_check_macro.add_argument("--as-of", dest="as_of", help="YYYY-MM-DD, default today")
 
+    p_season_review = subparsers.add_parser(
+        "season-review", help="deterministic season review (races, CTL, volume mix, consistency) as JSON"
+    )
+    p_season_review.add_argument("--athlete", required=True)
+    p_season_review.add_argument("--start", required=True, help="YYYY-MM-DD")
+    p_season_review.add_argument("--end", required=True, help="YYYY-MM-DD")
+
     p_progression = subparsers.add_parser(
         "progression", help="per-kind progression reads, week stimulus review and guardrail findings (advisory)"
     )
@@ -1962,6 +1990,23 @@ def build_parser() -> argparse.ArgumentParser:
     p_progression.add_argument("--week", help="ISO week YYYY-Wnn, default the week of --as-of")
     p_progression.add_argument("--compile", action="store_true",
                                help="include each candidate's compiled workout summary (duration, dose, adjustments)")
+    p_goal_feas = subparsers.add_parser(
+        "goal-feasibility", help="band a numeric goal realistic/stretch/unlikely/beyond_ceiling (library/51)"
+    )
+    p_goal_feas.add_argument("--athlete", required=True)
+    p_goal_feas.add_argument("--metric", required=True, help="e.g. ftp_watts, wkg, marathon_time_s, css_pace_s_per_100m")
+    p_goal_feas.add_argument("--target", required=True, type=float)
+    p_goal_feas.add_argument("--target-date", dest="target_date", help="YYYY-MM-DD, default a 52-week runway")
+    p_goal_feas.add_argument("--sport", help="bike|run|swim (informational)")
+    p_goal_feas.add_argument("--as-of", dest="as_of", help="YYYY-MM-DD, default today")
+    p_add_goal = subparsers.add_parser(
+        "add-goal", help="save a goal from a YAML file (hard feasibility rail applies; goals are never deleted)"
+    )
+    p_add_goal.add_argument("--athlete", required=True)
+    p_add_goal.add_argument("--file", required=True, help="YAML with the Goal fields (level, statement, ...); id/created default")
+    p_add_goal.add_argument("--ack-words", dest="ack_words",
+                            help="the athlete's own words acknowledging an 'unlikely' band (only after telling them)")
+
     p_project = subparsers.add_parser(
         "project", help="compare training scenarios on projected load and freshness (advisory only)"
     )
@@ -2200,7 +2245,59 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _cmd_goal_feasibility(args: argparse.Namespace, store: StoreInterface) -> int:
+    """Print the two-layer feasibility band (`swim_coach.feasibility.goal_feasibility`) for a
+    hypothetical `--metric`/`--target` goal as JSON, using the athlete's real threshold and
+    workout history."""
+    slug = args.athlete
+    try:
+        athlete = store.load_athlete(slug)
+    except Exception as exc:  # noqa: BLE001
+        return _error_from_exception(_error_label(store, slug, "profile.yaml"), exc)
+    today = date.fromisoformat(args.as_of) if args.as_of else athlete_today(athlete)
+    goal = Goal(
+        id=uuid.uuid4(), athlete_id=athlete.id, created=today, level="performance", statement="feasibility probe",
+        sport=args.sport, metric=args.metric, target_value=args.target,
+        target_date=date.fromisoformat(args.target_date) if args.target_date else None,
+    )
+    history = history_from_records(store.list_threshold_records(slug), store.list_workouts(slug))
+    print(goal_feasibility(goal, athlete, today, history).model_dump_json())
+    return 0
+
+
+def _cmd_add_goal(args: argparse.Namespace, store: StoreInterface) -> int:
+    """Append a goal from `--file` through `goals.add_goal`, so the hard feasibility rail applies:
+    a beyond-ceiling goal is refused and an active 'unlikely' goal needs `--ack-words`."""
+    slug = args.athlete
+    try:
+        athlete = store.load_athlete(slug)
+    except Exception as exc:  # noqa: BLE001
+        return _error_from_exception(_error_label(store, slug, "profile.yaml"), exc)
+    try:
+        raw = yaml.safe_load(Path(args.file).read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        return _error(f"cannot read {args.file}: {exc}")
+    if not isinstance(raw, dict):
+        return _error(f"{args.file} must be a YAML mapping of Goal fields")
+    today = athlete_today(athlete)
+    feas = None
+    try:
+        goal = Goal.model_validate({"id": uuid4(), "created": today, "status": "active", **raw, "athlete_id": athlete.id})
+        history = history_from_records(store.list_threshold_records(slug), store.list_workouts(slug))
+        feas = goal_feasibility(goal, athlete, today, history)
+        if args.ack_words and feas.band == "unlikely":
+            goal.feasibility_ack = acknowledge(goal, feas, "athlete", args.ack_words, today, slug)
+        add_goal(athlete, goal, feasibility=feas, today=today, history=history)
+    except (ValidationError, ValueError) as exc:
+        return _error(str(exc), refused=bool(feas and feas.refused), needs_ack=bool(feas and feas.band == "unlikely"))
+    store.save_athlete(athlete)
+    print(json.dumps({"saved": True, "id": str(goal.id), "status": goal.status, "band": feas.band}))
+    return 0
+
+
 _COMMANDS = {
+    "add-goal": _cmd_add_goal,
+    "goal-feasibility": _cmd_goal_feasibility,
     "validate": _cmd_validate,
     "zones": _cmd_zones,
     "scaffold-macro": _cmd_scaffold_macro,
@@ -2208,6 +2305,7 @@ _COMMANDS = {
     "summarize": _cmd_summarize,
     "adapt": _cmd_adapt,
     "check-macro": _cmd_check_macro,
+    "season-review": _cmd_season_review,
     "progression": _cmd_progression,
     "project": _cmd_project,
     "parse-coach-text": _cmd_parse_coach_text,

@@ -33,3 +33,10 @@ def test_plan_unknown_athlete_is_404(client) -> None:
     response = client.get("/api/plan?athlete=nobody", headers=auth_headers())
     assert response.status_code == 404
     assert "error" in response.json()
+
+
+def test_plan_athlete_payload_carries_goals(client) -> None:
+    """The PWA Goals card (IDEA 010 Phase 4) reads `athlete.goals` off this payload."""
+    response = client.get("/api/plan?athlete=renee", headers=auth_headers())
+    assert response.status_code == 200
+    assert isinstance(response.json()["athlete"]["goals"], list)
