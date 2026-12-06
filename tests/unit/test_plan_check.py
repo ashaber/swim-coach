@@ -546,3 +546,78 @@ def test_check_week_never_raises_and_is_advisory_only():
     assert report2.verdict in ("sound", "sound-with-caveats", "fragile", "not-feasible")
     assert any(f.id == "confirm-weekly-volume-ramp" for f in report2.findings)
     assert any(f.id == "confirm-long-swim-step" for f in report2.findings)
+
+
+# ============================================================================
+# Goal reality check reads a structured Goal (IDEA 010 Phase 1)
+# ============================================================================
+
+
+def _structured_goal(athlete: Athlete, **overrides):
+    from swim_coach.models import Goal
+
+    defaults = dict(
+        id=uuid.uuid4(), athlete_id=athlete.id, created=TODAY, status="active",
+        level="performance", statement="get to 5 W/kg", metric="wkg", target_value=5.0,
+    )
+    defaults.update(overrides)
+    return Goal(**defaults)
+
+
+def _goal_athlete() -> Athlete:
+    return _athlete(dob=date(TODAY.year - 58, TODAY.month, TODAY.day), ftp_watts=245.0, weight_kg=70.0)
+
+
+def _plan_no_goal_text() -> MacroPlan:
+    return _macro(
+        [MacroWeek(week_start=date(2026, 9, 7), phase="base", focus="build", hours=6.0, load_tss=300.0)],
+        architecture="Base block, no numeric target stated.",
+    )
+
+
+def _goal_finding(plan, athlete, **kw):
+    from swim_coach.plan_check import _check_goal_reality
+
+    return _check_goal_reality(plan, athlete, TODAY, **kw)
+
+
+def test_goal_reality_reads_structured_wkg_goal():
+    athlete = _goal_athlete()
+    athlete.goals.append(_structured_goal(athlete))
+    finding = _goal_finding(_plan_no_goal_text(), athlete)
+    assert finding is not None and "5.0 W/kg" in finding.evidence
+
+
+def test_goal_reality_converts_ftp_watts_goal_via_weight():
+    athlete = _goal_athlete()
+    athlete.goals.append(_structured_goal(athlete, metric="ftp_watts", target_value=350.0))  # 5.0 W/kg
+    finding = _goal_finding(_plan_no_goal_text(), athlete)
+    assert finding is not None and "5.0 W/kg" in finding.evidence
+
+
+def test_goal_reality_structured_goal_beats_regex():
+    athlete = _goal_athlete()
+    athlete.goals.append(_structured_goal(athlete, target_value=3.6))  # near-term, passes
+    plan = _macro([], architecture="long-range goal of 5 W/kg")
+    assert _goal_finding(plan, athlete) is None
+
+
+def test_goal_reality_ignores_inactive_and_non_performance_goals_and_falls_back():
+    athlete = _goal_athlete()
+    athlete.goals.append(_structured_goal(athlete, status="draft", target_value=3.6))
+    athlete.goals.append(_structured_goal(athlete, level="outcome", target_value=3.6))
+    plan = _macro([], architecture="long-range goal of 5 W/kg")
+    assert _goal_finding(plan, athlete) is not None  # regex fallback
+
+
+def test_goal_reality_explicit_goals_param_overrides_athlete_goals():
+    athlete = _goal_athlete()
+    g = _structured_goal(athlete)
+    assert _goal_finding(_plan_no_goal_text(), athlete, goals=[g]) is not None
+    assert _goal_finding(_plan_no_goal_text(), athlete) is None
+
+
+def test_goal_reality_open_goal_without_metric_is_skipped():
+    athlete = _goal_athlete()
+    athlete.goals.append(_structured_goal(athlete, metric=None, target_value=None))
+    assert _goal_finding(_plan_no_goal_text(), athlete) is None
