@@ -1657,6 +1657,47 @@ this scale versus Jev's pay-per-call pricing. Revisit once real traffic grows en
 replay in this section's step 1-3 plan meaningful; run that same offline shadow-eval against Laya before any
 self-hosting decision, not instead of it.
 
+### Update 2026-12-06 -- embeddings for retrieval (library + athlete history)
+
+**Trigger:** Andrew questioned keyword routing ("all goal setting is intelligence based, why dumb it down to a
+tiny list?"). He suspects that even a model-picked `read_library` stays bound to a hand-written INDEX.
+
+**Step 1 (in flight, 2026-12-06):** a general `read_library(file, section?)` tool. The coach picks a card from
+INDEX.md by meaning and fetches it. The keyword routes stay as a preload hint only. This removes the hard
+keyword dependency, but retrieval is still only as good as INDEX's one-line descriptions.
+
+**Sizes measured 2026-12-06:**
+- library: 52 files / 294 H2 sections / ~800 KB (~200k tokens)
+- INDEX.md: ~48 KB (~12k tokens)
+- reference_list.md: ~180 KB (~45k tokens)
+- INDEX and reference_list are in EVERY turn's prefix (see the library-always-loaded-token-budget note)
+
+**Where embeddings earn their place (ranked):**
+1. **Prefix cost:** a `search_library(query)` over embedded sections could replace most of the ~57k always-loaded
+   INDEX + reference_list tokens. This is the biggest lever, and the same cost story as this IDEA's routing.
+2. **Section-level retrieval:** return the 2-3 relevant `## ` sections, not whole cards.
+3. **Athlete-history search:** coach texts, notes, debriefs, workout comments and goals grow for years and have
+   no index. Semantic search over them ("when did my back last flare?", "what did I eat at the last 100-miler?").
+- At 52 cards, model-picks-from-INDEX is roughly as good as embeddings for card *choice*; embeddings matter for
+  cost and scale, not for small-library relevance.
+
+**Shape (proposal, not decided):**
+- pgvector in the existing Supabase DB; no new service (Supabase stays managed).
+- Chunk the library by H2 section, with card title + section heading prepended.
+- Re-embed in CI when library/ changes.
+- Athlete-history chunks embedded on write.
+- Hybrid search: vector + keyword (Postgres FTS).
+- Embedding provider TBD. Privacy: athlete text sent to an embedding API needs the same data-handling review as
+  Jev (risk (a) above).
+
+**Evals + observability tie-in (Andrew, 2026-12-06):** build this alongside the eval/observability work
+(IDEA 026 dashboard, IDEA 027 eval harness).
+- Retrieval eval: a labelled set of real coach questions → expected card/section.
+- Compare keyword routing vs read_library-from-INDEX vs embedding search on recall@3 and prefix tokens.
+- Log every retrieval (query, hits, scores, chosen) to the same Cloud Logging → BigQuery pipe.
+- Decision gate: only drop INDEX/reference_list from the prefix once search recall matches or beats
+  INDEX-in-prompt on that set.
+
 ## IDEA 026 - Coach cost and router dashboard: Cloud Logging → BigQuery → Claude Dashboards
 
 **Status:** idea only (2026-10-20). Andrew wants to build this hands-on, so it is written as a guided walkthrough rather than a build brief. Don't delegate it.
