@@ -79,6 +79,7 @@ READ_ONLY_TOOLS: frozenset[str] = frozenset({
     "get_plan_summary",
     "get_week_plan",
     "lookup_reference",
+    "read_library",
     "get_race_debriefs",
     "get_setup_log",
     "get_bike_fit",
