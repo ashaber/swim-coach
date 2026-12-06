@@ -1826,3 +1826,41 @@ Spend Fable on work whose **output lasts** (evals, labels, designs, audits). Han
 **Resume angle:** separate-context agents, structured output contracts, deterministic + model-based review in layers, seeded-flaw evals with precision/recall, regression testing across model upgrades, and model-tiering decisions backed by eval scores.
 
 **Related:** IDEA 009 (Tim's red team), 022/025/026 (cost, routing, dashboard), 012 (autoregulation).
+
+## IDEA 028 - Intervals.icu ToS (effective 2026-12-01): move to OAuth, evaluate their MCP server, reduce Garmin dependency
+
+Read 2026-12-06 against how `backend/app/sync.py` (activity pull) and `backend/app/garmin_push.py` (workout push)
+use Intervals.icu today: a personal API key per athlete, held in the `INTERVALS_SYNC_CONFIG` secret. No diff
+against the prior ToS was available; "new" below is inferred from wording.
+
+**Findings that touch us:**
+- **Cl. 2.5, holding other athletes' personal API keys:** "must not deliberately share a personal API key ... with
+  an unauthorised person." Renee's and Tim's keys live in our backend config. This is a grey area; low risk for a
+  family app.
+  - Cl. 4.2/10.1 name OAuth with each user's authorisation as the route for an "independent operator".
+- **Cl. 4.4/9.5, Garmin-sourced data:** data imported from Garmin may carry limits on onward export or use in
+  third-party apps, and Intervals may disable a sync or field to honour the provider's licence. Our sync pulls
+  mostly Garmin-originated activities, so the likely failure is silent loss of a field or sync, not a legal
+  problem.
+- **Cl. 5.7/6.3/10.8, operator duties:** as operator of an app holding other athletes' data, Andrew carries the
+  consent, security, privacy-notice and deletion duties, and must notify Intervals of any credential compromise.
+- **Cl. 10.2, separate API Terms + Developer Guidelines** now govern rate limits, scopes and onward use. NOT YET
+  READ -- review them against sync.py/garmin_push.py.
+- **Cl. 10.8/10.9:** commercial apps and AI model training are allowed without a separate agreement, subject to
+  the API Terms, user authorisation and source licences.
+- **Cl. 10.4, first-party Intervals MCP server** (OAuth plus a data-transfer notice).
+
+**Work items:**
+1. Read the API Terms (Andrew to paste or link) and check rate limits and onward-use rules against current usage.
+2. Replace per-athlete personal keys with OAuth (each athlete authorises; they can revoke; no keys in our
+   secret). Keep personal keys only as a fallback during migration.
+3. Evaluate the Intervals MCP server, both for coach/agent sessions and as a possible replacement for parts of
+   `sync.py`. Weigh data-handling and the cost of tool schemas in the prefix (IDEA 022/025).
+4. **Garmin dependency risk (Andrew, 2026-12-06):** Garmin could block or narrow the integration, directly or
+   via Intervals.icu's licence.
+   - Andrew is checking the current Garmin developer-access status himself.
+   - Mitigations: keep direct FIT upload as a first-class ingest path (already built); detect and alert when an
+     expected field or sync goes missing instead of failing silently; keep the workout push path independent of
+     any single route (see the garmin-intervals-push-architecture and step-loss bug notes).
+
+**Related:** IDEA 022/025 (cost/prefix), the Garmin push architecture and intervals.icu step-loss bug notes.
