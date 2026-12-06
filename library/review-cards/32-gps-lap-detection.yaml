@@ -46,3 +46,10 @@ cards:
   recommendation: Do not read a lap cut where the course passes the mark heading the other way as a real
     lap; the laps are mark to mark in the mark's own direction.
   content_hash: 5be8eaeba9b50ede891d977011daeb85320a416b789582fc85dce836f6d9155f
+- section: finish-line-fallback-for-a-separate-start-chute
+  heading: Finish-line fallback for a separate start chute
+  summary: With a start chute never ridden again and no device lap, laps are cut at same-direction crossings
+    of the finish line (the last fix); the stretch before the first crossing is the start lap.
+  recommendation: Read a chute-start race as a start lap plus finish-line to finish-line laps; the last
+    lap runs to where the athlete stopped.
+  content_hash: fe31bd39ba433d4d002212ddec6719aadc3af9e89bffac275805a24a93a4d4c6
