@@ -276,6 +276,17 @@
     @media (max-width: 720px){ .foot { grid-template-columns: 1fr; } }
     .panel { background: var(--paper); border: 1px solid var(--card-border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; }
     .panel h3 { font-family: var(--display); font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-faint); font-weight: 700; margin-bottom: 12px; }
+    .goals-card { margin: 16px 0; }
+    .goals-card .goal { margin-bottom: 12px; }
+    .goals-card .goal:last-child { margin-bottom: 0; }
+    .goals-card { color: var(--ink); }
+    .goals-card .sub, .goals-card .goal-line { color: var(--ink-soft); }
+    .goal-statement { font-weight: 600; color: var(--ink); }
+    .goal-line { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+    .goal-k { font-weight: 700; color: var(--ink-faint); text-transform: uppercase; font-size: 11px; letter-spacing: .05em; margin-right: 4px; }
+    .goal-children { list-style: none; margin: 8px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--card-border); }
+    .goal-children li { margin-bottom: 8px; }
+    .goal-children .goal-statement { font-weight: 500; font-size: 14px; }
     .legend { display: flex; flex-wrap: wrap; gap: 10px 16px; }
     .legend .li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); }
     .zones { display: grid; gap: 6px; }
@@ -1143,7 +1154,7 @@
     .mast { margin-bottom: 16px; }
     .glossary-content, #workout-chat, #ask-coach, #swim-sets { padding: 14px 16px; background: var(--paper); border: 1px solid var(--card-border);
       border-radius: var(--radius); box-shadow: var(--shadow); }
-    section:not(.detail-section):not(.rv-card) > p.sub, .rd-start { color: var(--on-ground-soft); }
+    section:not(.detail-section):not(.rv-card):not(.goals-card) > p.sub, .rd-start { color: var(--on-ground-soft); }
     .detail-section:not(:has(.rv-card, details, .panel, .rv-more, .chat-thread-head)) { padding: 14px 16px; background: var(--paper);
       border: 1px solid var(--card-border); border-radius: var(--radius); }
     /* Sections the card rule above skips (they hold a header row or <details>) still draw ink text, so
