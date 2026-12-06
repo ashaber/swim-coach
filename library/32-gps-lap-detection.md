@@ -174,3 +174,21 @@ the canonical laps equal the mark-to-mark laps); the existing
 after, enough to smooth jitter without smearing a corner) and
 `HEADING_MIN_MOVE_M = 3.0` (under that much movement across the span the
 rider is stationary and has no heading). **Test:** same file.
+
+## Finish-line fallback for a separate start chute
+
+A real cyclocross race (Andrew, 2026-12-05) started in a long, winding chute that is never ridden again,
+and the device recorded one lap for the whole activity (the lap press on the first finish pass did not
+register). The race-start position (the normal fallback mark) is more than 75 m from every later point of the
+track, so it is never crossed and no laps were found. The finish line is the one point guaranteed to be on
+the loop.
+
+**Coach judgment:** when a race yields no pair of comparable laps from the device laps or the race-start
+mark, the mark becomes the finish line: the activity's last GPS fix (athletes stop just past the line), with
+the direction of travel on the way in (the last moving heading before the stop; `HEADING_MIN_MOVE_M` skips the
+stationary tail). Laps are the same-direction crossings of that mark, found with the existing
+`mark_crossings` and its `GPS_LAP_PROXIMITY_M`, `GPS_LAP_MIN_AWAY_M`, `GPS_LAP_MIN_DURATION_S` and
+`GPS_LAP_HEADING_TOL_DEG` (no new constants). Everything before the first crossing is the start lap
+(`start_lap`); one huge device lap is cut at the crossings by the normal missed-lap fill, with the median
+crossing spacing as the typical lap. Guard: with fewer than two crossings (the end point is not on a loop,
+only one pass) or no resulting pair of comparable laps, nothing changes -- laps are never invented.
