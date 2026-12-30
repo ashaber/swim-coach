@@ -9,6 +9,7 @@ import pytest
 
 from swim_coach.analysis import ANALYZERS, SKI_FIELDS, AnalysisContext, analytics_for_coach
 from swim_coach.parse_files import parse_fit
+from swim_coach.store import FileStore
 
 FIT_DIR = Path(__file__).parent / "fixtures" / "fit"
 
@@ -78,3 +79,22 @@ def test_other_sports_never_get_or_show_the_ski_block(sport: str) -> None:
     assert analytics.ski is None
     assert analytics.cardiac_drift_pct is not None  # still reported outside skiing
     assert "ski" not in analytics_for_coach(analytics, sport=sport)
+
+
+def test_file_store_keeps_one_file_per_workout_when_the_sport_is_corrected(tmp_path: Path) -> None:
+    store = FileStore(base_dir=tmp_path)
+    draft = parse_fit(FIT_DIR / "real_xc_ski_flat.fit")
+    workout = draft.to_workout(athlete_id=uuid.uuid4()).model_copy(update={"sport": "cross_train", "discipline": None})
+    other = workout.model_copy(update={"id": uuid.uuid4()})
+    for w in (workout, other):
+        store.save_workout("a", w)
+        store.save_series("a", w.date, w.sport, w.id, {"t_s": [0.0]})
+
+    corrected = workout.model_copy(update={"sport": "xc_ski"})
+    store.save_workout("a", corrected)
+    store.save_series("a", corrected.date, corrected.sport, corrected.id, {"t_s": [1.0]})
+
+    assert sorted((w.id == workout.id, w.sport) for w in store.list_workouts("a")) == [(False, "cross_train"), (True, "xc_ski")]
+    assert store.load_series("a", workout.id) == {"t_s": [1.0]}
+    assert store.load_series("a", other.id) == {"t_s": [0.0]}
+    assert len(list((tmp_path / "a" / "logs" / "series").glob("*.json"))) == 2

@@ -726,6 +726,11 @@ class FileStore(StoreInterface):
         directory = self._athlete_dir(slug) / "logs" / "workouts"
         short_id = str(workout.id)[:8]
         path = directory / f"{workout.date.isoformat()}-{workout.sport}-{short_id}.yaml"
+        # A corrected date or sport changes the name: move this workout's file so it stays one row
+        # (DbStore upserts by id).
+        for old in directory.glob(f"*-{short_id}.yaml"):
+            if old != path and (_read_yaml(old) or {}).get("id") == str(workout.id):
+                old.replace(path)
         _write_yaml(path, _dump_model(workout))
 
     def get_workout(self, slug: str, workout_id: UUID) -> Workout | None:
@@ -1222,6 +1227,9 @@ class FileStore(StoreInterface):
         save_coach_text's verbatim human input."""
         path = self._athlete_dir(slug) / "logs" / "series" / f"{day.isoformat()}-{sport}-{str(workout_id)[:8]}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
+        # One sidecar per id, or `load_series` could return one saved under an older sport or date.
+        for old in path.parent.glob(f"*-{str(workout_id)[:8]}.json"):
+            old.replace(path)
         path.write_text(json.dumps(series), encoding="utf-8")
         return str(path)
 
