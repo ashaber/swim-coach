@@ -2301,6 +2301,49 @@ class MtbDynamics(BaseModel):
     jumps: JumpsSummary | None = None
 
 
+class SkiTerrainSplit(BaseModel):
+    """One terrain's share of a cross-country ski (`swim_coach.ski_terrain`): moving time only.
+    Efficiency is metres per heartbeat, absent on descents and without heart rate."""
+
+    terrain: Literal["climb", "flat", "descent"]
+    duration_s: float
+    distance_m: float
+    avg_speed_mps: float | None = None
+    avg_hr: float | None = None
+    ascent_m: float
+    descent_m: float
+    m_per_beat: float | None = None
+    # First vs second half of the workout's moving time; both absent unless each half has enough.
+    first_half_m_per_beat: float | None = None
+    second_half_m_per_beat: float | None = None
+    # Climbs only.
+    vertical_m_per_h: float | None = None
+    mean_grade_pct: float | None = None
+
+
+class SkiClimb(BaseModel):
+    start_offset_s: float
+    duration_s: float
+    distance_m: float
+    gain_m: float
+    mean_grade_pct: float
+    avg_speed_mps: float | None = None
+    avg_hr: float | None = None
+    vertical_m_per_h: float | None = None
+
+
+class SkiTerrainAnalytics(BaseModel):
+    """`WorkoutAnalytics.ski`: climb / flat / descent splits, efficiency and the longest climbs."""
+
+    duration_s: float  # moving time
+    distance_m: float
+    ascent_m: float
+    descent_m: float
+    terrain: list[SkiTerrainSplit]
+    climbs: list[SkiClimb] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+
+
 class SectorLap(BaseModel):
     lap: int  # 1-based canonical lap number (`WorkoutAnalytics.laps`)
     time_s: float
@@ -2654,6 +2697,8 @@ class WorkoutAnalytics(BaseModel):
     course_sectors: CourseSectors | None = None
     # Lap-to-lap NP / HR efficiency of a race (or any ride with 2+ comparable laps). Additive/optional.
     race_efficiency: RaceEfficiency | None = None
+    # Cross-country ski terrain and efficiency (`swim_coach.ski_terrain`). Ski-owned. Additive/optional.
+    ski: SkiTerrainAnalytics | None = None
     # Race-view numbers (`swim_coach.race_view`): the race window, the first 40 s, a sprint to the line.
     race_overview: RaceOverview | None = None
     race_start: RaceStartTrace | None = None
