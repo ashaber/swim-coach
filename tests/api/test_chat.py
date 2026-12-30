@@ -130,6 +130,7 @@ def test_request_shape_includes_tools(client, fake_claude_chat_factory) -> None:
         "set_pool_coach_status",
         "author_week_plan",
         "reschedule_session",
+        "set_week_volume_target",
         "patch_week_plan",
         "merge_week_plan",
         "set_event_active_status",

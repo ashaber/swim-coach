@@ -2530,6 +2530,34 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "set_week_volume_target",
+        "description": (
+            "Change ONE saved week's swim volume target (metres) without touching its sessions. "
+            "Use when the athlete wants a bigger or smaller target for a week that is already "
+            "written. Don't use it to add, remove or resize sessions (patch_week_plan), or for a "
+            "week that doesn't exist yet (author_week_plan). If the new target draws a 'confirm-*' "
+            "finding, nothing is written until you pass `athlete_words` for it."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "iso_week": {"type": "string", "description": "The saved week, e.g. '2026-W30'."},
+                "target_volume_m": {
+                    "type": "integer", "minimum": 0, "description": "New weekly swim target in metres.",
+                },
+                "athlete_words": {
+                    "type": "string",
+                    "description": (
+                        "The confirming person's own words agreeing to the increase. Required when "
+                        "the new target draws a 'confirm-*' finding."
+                    ),
+                },
+            },
+            "required": ["iso_week", "target_volume_m"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "reschedule_session",
         "description": (
             "Move an already-planned session to a different day within the "
@@ -6169,6 +6197,76 @@ def _handle_reschedule_session(input_data: dict[str, Any], *, store: StoreInterf
     }
 
 
+def _handle_set_week_volume_target(
+    input_data: dict[str, Any], *, store: StoreInterface, slug: str,
+    confirmer_role: Literal["athlete", "coach"] = "athlete", confirmer_id: str | None = None,
+    progression: bool = False,
+) -> dict[str, Any]:
+    """Changes one saved week's `target_volume_m`, leaving its sessions alone. Runs the same
+    `check_week` as author_week_plan; a `confirm-*` finding blocks the write until `athlete_words`
+    is given, and is stored as a `ConfirmationRecord` stamped with the session's own confirmer."""
+    iso_week = input_data.get("iso_week")
+    if not iso_week:
+        return {"error": "iso_week is required", "updated": False}
+    target_volume_m = input_data.get("target_volume_m")
+    if isinstance(target_volume_m, bool) or not isinstance(target_volume_m, int) or target_volume_m < 0:
+        return {"error": "target_volume_m must be a whole number of metres, 0 or more", "updated": False}
+    week_start, week_error = _parse_iso_week_start(iso_week)
+    if week_error is not None:
+        return week_error
+
+    prev_iso = iso_week_str(week_start - timedelta(days=7))
+    try:
+        week = store.load_week(slug, iso_week)
+        prev_week = store.load_week(slug, prev_iso)
+        athlete = store.load_athlete(slug)
+        macro = store.load_macro(slug)
+    except Exception as exc:  # noqa: BLE001 - any storage failure means nothing can be checked or saved
+        log.error("storage read failed", what="week plan", exc_info=True)
+        return storage_error("week plan", exc)
+    if week is None:
+        return {"error": f"no saved week plan for {iso_week!r}; use author_week_plan", "updated": False}
+
+    previous_target_m = week.target_volume_m
+    candidate = week.model_copy(update={"target_volume_m": target_volume_m}, deep=True)
+    macro_week = next((w for w in macro.weeks if w.week_start == week_start), None) if macro else None
+    report = check_week(
+        candidate, macro_week, athlete, recent_weeks=[prev_week] if prev_week is not None else [],
+        events=_events_for_check(store, slug),
+        **_progression_kwargs(store, slug, athlete, candidate, enabled=progression),
+    )
+    findings = report.to_dict()["findings"]
+    needs_confirmation = [f["id"] for f in findings if f["id"].startswith("confirm-")]
+    athlete_words = str(input_data.get("athlete_words") or "").strip()
+    if needs_confirmation and not athlete_words:
+        return {
+            "updated": False,
+            "needs_confirmation": needs_confirmation,
+            "findings": findings,
+            "error": "Nothing was written. These findings need the athlete's own words in `athlete_words`.",
+        }
+
+    candidate.confirmations = [
+        *candidate.confirmations,
+        *(
+            ConfirmationRecord(finding_id=fid, role=confirmer_role, id=confirmer_id, words=athlete_words)
+            for fid in needs_confirmation
+        ),
+    ]
+    store.save_week(slug, candidate)
+    log.info(
+        "week volume target set", athlete=slug, iso_week=iso_week,
+        previous_target_m=previous_target_m, target_volume_m=target_volume_m,
+    )
+    return {
+        "updated": True,
+        "iso_week": iso_week,
+        "previous_target_m": previous_target_m,
+        "target_volume_m": target_volume_m,
+        "findings": findings,
+    }
+
+
 _PLAN_SPORTS = get_args(Sport)
 _SPORT_WORDS: dict[str, str] = {
     **dict.fromkeys(("kettlebell", "kettlebells", "kb", "weights", "weight", "lifting", "gym", "core",
@@ -9543,6 +9641,10 @@ def build_tool_handlers(
         ),
         "set_pool_coach_status": lambda input_data: _handle_set_pool_coach_status(
             input_data, store=store, slug=slug
+        ),
+        "set_week_volume_target": lambda input_data: _handle_set_week_volume_target(
+            input_data, store=store, slug=slug, confirmer_role=confirmer_role,
+            confirmer_id=confirmer_id, progression=progression_tools,
         ),
         "reschedule_session": lambda input_data: _handle_reschedule_session(
             input_data, store=store, slug=slug

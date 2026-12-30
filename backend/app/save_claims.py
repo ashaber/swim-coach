@@ -60,6 +60,7 @@ WRITE_TOOLS: dict[str, str] = {
     "save_race_debrief": "saved",
     "retire_athlete_note": "retired",
     "reschedule_session": "rescheduled",
+    "set_week_volume_target": "updated",
     "set_workout_kind": "updated",
     "set_race_start": "updated",
     "set_race_week_checklist": "persisted",
