@@ -38,6 +38,7 @@ from swim_coach.mtb_dynamics import build_mtb_dynamics
 from swim_coach.race_efficiency import build_race_efficiency
 from swim_coach.race_curve_compare import prior_race_curve
 from swim_coach.race_view import pick_previous_race_start, build_finish_sprint, build_race_overview, build_race_start_trace, finish_s
+from swim_coach.ski_terrain import build_ski_terrain
 from swim_coach.swim_sets import (
     MIN_PLAUSIBLE_PACE_S_PER_100M,
     corrupt_length_reason,
@@ -117,6 +118,7 @@ BIKE_FIELDS: frozenset[str] = frozenset(
     {"intervals", "avg_power_w", "normalized_power_w", "power_curve", "free_ride", "mtb_dynamics", "course_sectors", "race_efficiency", "laps", "race_overview", "race_start", "finish_sprint", "prior_race_curve", "race_power_curve"}
 )
 
+SKI_FIELDS: frozenset[str] = frozenset({"ski"})
 
 def prune_nulls(x):
     """Drop None values and empty lists/dicts recursively (the coach does not need to read
@@ -448,8 +450,22 @@ class BikeAnalyzer(_CoachViewMixin):
         return ctx.kind == "workout" and (ctx.session is None or ctx.session.structured is None)
 
 
+class XcSkiAnalyzer(_CoachViewMixin):
+    """Cross-country ski: the base numbers plus climb / flat / descent splits (`ski_terrain`). No
+    interval/verdict layer. Whole-session cardiac drift is withheld: on a ski it mostly reflects the
+    terrain order and the warm-up (the per-terrain half-to-half efficiency is the read instead)."""
+
+    fields = SKI_FIELDS
+
+    def analyze(self, workout: Workout, ctx: AnalysisContext) -> WorkoutAnalytics:
+        analytics = _base_analytics(workout, ctx, with_intervals=False)
+        return analytics.model_copy(
+            update={"cardiac_drift_pct": None, "ski": build_ski_terrain(ctx.series, workout.pauses)}
+        )
+
+
 _SWIM = SwimAnalyzer()
-ANALYZERS: dict[str, WorkoutAnalyzer] = {"bike": BikeAnalyzer(), "swim_pool": _SWIM, "swim_ow": _SWIM}
+ANALYZERS: dict[str, WorkoutAnalyzer] = {"bike": BikeAnalyzer(), "swim_pool": _SWIM, "swim_ow": _SWIM, "xc_ski": XcSkiAnalyzer()}
 DEFAULT_ANALYZER: WorkoutAnalyzer = DefaultAnalyzer()
 
 
