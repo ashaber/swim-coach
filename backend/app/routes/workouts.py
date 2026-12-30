@@ -268,7 +268,9 @@ async def set_workout_kind(
     principal: Principal = Depends(require_auth),
 ) -> dict:
     """Retag a workout's kind (workout / race / free_ride / opener / warmup): sets
-    `kind_override` and re-runs the analysis under it -- the `set_workout_kind` chat tool's own
+    `kind_override` and re-runs the analysis under it; `discipline` (stored as
+    `discipline_override`) may be sent with
+    or instead of `kind` -- the `set_workout_kind` chat tool's own
     handler, so the PWA control and the coach behave identically. Returns the updated workout
     (with load), like `POST /api/workouts`."""
     settings = request.app.state.settings
@@ -282,7 +284,9 @@ async def set_workout_kind(
         raise HTTPException(status_code=404, detail=f"no such workout: {workout_id}")
 
     handlers = build_tool_handlers(store, slug=athlete, expert_mode=False)
-    result = handlers["set_workout_kind"]({"workout_id": str(workout_id), "kind": payload.get("kind")})
+    result = handlers["set_workout_kind"](
+        {"workout_id": str(workout_id), "kind": payload.get("kind"), "discipline": payload.get("discipline")}
+    )
     if "error" in result:
         raise HTTPException(status_code=422, detail=result["error"])
     updated = store.get_workout(athlete, workout_id)

@@ -28,6 +28,8 @@ const ICON_PATHS = {
   strength: '<path d="M2 9v6M5 7v10M19 7v10M22 9v6M5 12h14" />',
   recovery: '<path fill="currentColor" stroke="none" '
     + 'd="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />',
+  xc_ski: '<circle cx="14" cy="4" r="2" />'
+    + '<path d="M13 8l-4 4 4 3-2 4M13 8l4 3M9 12l-5 9M3 18l16 4" />',
   cross_train: '<path d="M4 8l6 4-6 4M20 8l-6 4 6 4M10 12h4" />',
   // Pre-event fueling-plan session (see plan.js's isFuelingPlanSession) --
   // a simple bottle silhouette.

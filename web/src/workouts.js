@@ -6,7 +6,7 @@
 import {
   formatDuration, formatPace, formatShortDate, parseIsoDate,
 } from './plan.js';
-import { SPORTS, sportHasDetail } from './sports.js';
+import { SPORTS, sportHasDetail, sportDisciplines } from './sports.js';
 
 /** How many most-recent workouts the Log tab's history section shows. */
 export const HISTORY_DISPLAY_CAP = 20;
@@ -70,6 +70,21 @@ export function sportLabel(sport, sportDetail) {
     return `${base} · ${prettySportDetail(sportDetail)}`;
   }
   return base;
+}
+
+/** The known discipline of a logged workout (or upload draft), as a `sportDisciplines` entry: the
+ * athlete's choice, else the device's value. null when neither says. */
+export function knownDiscipline(workout) {
+  const value = workout.discipline_override || workout.discipline;
+  return sportDisciplines(workout.sport).find((d) => d.value === value) || null;
+}
+
+/** Label for a logged workout: its discipline ("Classic ski"), the sport's first discipline when it
+ * is unknown (wording only -- controls use `knownDiscipline`), or `sportLabel` for a sport without
+ * disciplines. */
+export function workoutLabel(workout) {
+  const discipline = knownDiscipline(workout) || sportDisciplines(workout.sport)[0];
+  return discipline?.label || sportLabel(workout.sport, workout.sport_detail);
 }
 
 /** null for manual entries (no badge needed) -- a short label for anything
@@ -233,5 +248,5 @@ export function formatSyncResult({ saved, failed }) {
  * the label always names the workout the way the list did. */
 export function formatWorkoutChatLabel(workout) {
   const date = formatShortDate(parseIsoDate(workout.date.slice(0, 10)));
-  return `About: ${date} ${sportLabel(workout.sport, workout.sport_detail)}`;
+  return `About: ${date} ${workoutLabel(workout)}`;
 }

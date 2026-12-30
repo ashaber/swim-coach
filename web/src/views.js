@@ -38,9 +38,9 @@ import {
 import { expandStructure, actualPoints, sessionForWorkout, shapeChartGeometry } from './shape.js';
 import { buildCourseSectors, buildRaceEfficiency, buildFreeRide, powerCurveView, raceCurveOf, buildMtbDynamics, buildRawAnalysis, buildPacingEffort, buildMasterLaps, showsMainLapsTable, effectiveKind, kindLabel, raceStartInfo, KIND_OPTIONS, buildSwimPace, buildSwimSets } from './analysis.js';
 import { visibleThreadMessages, COACH_ONLY, COACH_ONLY_LABEL } from './threadVisibility.js';
-import { sportHasPlannedDistance, sportCanPushToGarmin, sportUsesPace } from './sports.js';
+import { sportHasPlannedDistance, sportCanPushToGarmin, sportUsesPace, sportDisciplines } from './sports.js';
 import {
-  sportLabel, sourceBadge, formatWorkoutDistance, formatAnalyticsLine,
+  sportLabel, workoutLabel, knownDiscipline, sourceBadge, formatWorkoutDistance, formatAnalyticsLine,
   formatDrift, formatSplit, formatPauses, formatSwolf, formatMovingVsElapsed,
   formatOffset, formatClock, formatLengthsSummary, formatSyncResult,
   formatWorkoutChatLabel, HISTORY_DISPLAY_CAP, formatPower,
@@ -80,6 +80,7 @@ const SESSION_LEGEND = [
   { key: 'bike', colorVar: '--c-bike', label: 'Bike' },
   { key: 'strength', colorVar: '--c-strength', label: 'Strength' },
   { key: 'recovery', colorVar: '--c-recovery', label: 'Recovery' },
+  { key: 'xc_ski', colorVar: '--c-xc-ski', label: 'Cross-country ski' },
   { key: 'cross_train', colorVar: '--c-cross-train', label: 'Cross-train (synced)' },
   { key: 'nutrition', colorVar: '--c-nutrition', label: 'Fueling plan' },
   { key: 'yoga', colorVar: '--c-yoga', label: 'Yoga / mobility' },
@@ -2160,6 +2161,8 @@ const SPORT_OPTIONS = [
   // risk the cross_train entry above already documents, now real for MTB/CX
   // uploads.
   { value: 'bike', label: 'Bike' },
+  // Same fallback risk for ski uploads; the discipline is changed on the detail page.
+  { value: 'xc_ski', label: 'Cross-country ski' },
 ];
 
 export function renderBackendNeededNotice(message) {
@@ -2187,10 +2190,12 @@ const SOURCE_LABELS = { fit: '.fit', tcx: '.tcx', csv: '.csv' };
 // so the athlete needs to actually see the parser's caveats before saving.
 function renderIngestSummary(ingest, form) {
   const warnings = form.warnings || [];
-  const sportLabel = SPORT_OPTIONS.find((opt) => opt.value === form.sport)?.label || form.sport;
+  const parsedSport = sportDisciplines(form.sport).length > 0
+    ? workoutLabel(form)
+    : SPORT_OPTIONS.find((opt) => opt.value === form.sport)?.label || form.sport;
   return `
     <div class="conn-result ok">
-      Parsed <b>${esc(ingest.fileName)}</b> (${esc(SOURCE_LABELS[form.source] || form.source)}) -- ${esc(sportLabel)}, ${esc(form.distance_m)} m, ${esc(form.duration_min)} min. Review the fields below, set your effort (RPE -- files never include it), then save.
+      Parsed <b>${esc(ingest.fileName)}</b> (${esc(SOURCE_LABELS[form.source] || form.source)}) -- ${esc(parsedSport)}, ${esc(form.distance_m)} m, ${esc(form.duration_min)} min. Review the fields below, set your effort (RPE -- files never include it), then save.
     </div>
     ${warnings.length > 0 ? `
     <div class="conn-result fail">
@@ -2450,7 +2455,7 @@ export function renderWorkoutRow(workout, now = Date.now()) {
       <div class="hist-date mono">${esc(formatShortDate(parseIsoDate(workout.date.slice(0, 10))))}</div>
       <div class="hist-body">
         <div class="hist-title">
-          <span>${esc(sportLabel(workout.sport, workout.sport_detail))}</span>
+          <span>${esc(workoutLabel(workout))}</span>
           ${badge ? `<span class="chat-chip">${esc(badge)}</span>` : ''}
           ${renderRpeChip(workout)}
           ${renderLoadChip(workout)}
@@ -3174,10 +3179,17 @@ function renderKindRow(workout, editable, kindEdit) {
         ${kind ? '' : '<option value="" selected>Not set</option>'}
         ${KIND_OPTIONS.map(([k, name]) => `<option value="${esc(k)}" ${k === kind ? 'selected' : ''}>${esc(name)}</option>`).join('')}
       </select>` : '';
+  const disciplines = sportDisciplines(workout.sport);
+  const known = knownDiscipline(workout);
+  const disciplineControl = editable && disciplines.length > 0 ? `
+      <select class="kind-select" data-a="workout:discipline-select" aria-label="Discipline" ${busy ? 'disabled' : ''}>
+        ${known ? '' : '<option value="" selected>Not set</option>'}
+        ${disciplines.map((d) => `<option value="${esc(d.value)}"${d === known ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}
+      </select>` : '';
   return `
     <div class="kind-row">
-      <span class="chat-chip kind-label">${esc(label || 'Kind not set')}</span>${control}
-      ${busy ? '<span class="sub">Re-analysing…</span>' : ''}
+      <span class="chat-chip kind-label">${esc(label || 'Kind not set')}</span>${control}${disciplineControl}
+      ${busy ? `<span class="sub">${kindEdit.disciplineOnly ? 'Saving…' : 'Re-analysing…'}</span>` : ''}
       ${kindEdit?.status === 'error' ? `<span class="hist-error">${esc(kindEdit.error)}</span>` : ''}
     </div>`;
 }
@@ -3485,7 +3497,7 @@ function renderWorkoutThread({
 
   return button + renderThreadSheetShell({
     label: 'This workout only',
-    title: `${sportLabel(workout.sport, workout.sport_detail)} · ${dayWord(workout.date)}`,
+    title: `${workoutLabel(workout)} · ${dayWord(workout.date)}`,
     listId,
     tools: `<button type="button" class="btn-ghost chat-mute-btn" data-a="${esc(muteAction)}">${muted ? 'Unmute AI' : 'Mute AI'}</button>`,
     notes: muted ? '<p class="sub thread-note">The AI coach is muted in this thread -- only you and your coach will reply.</p>' : '',
@@ -3698,7 +3710,7 @@ export function renderWorkoutDetail(workout, {
   });
   const header = `
     <div class="detail-header">
-      <h3>${esc(sportLabel(workout.sport, workout.sport_detail))}</h3>
+      <h3>${esc(workoutLabel(workout))}</h3>
       <div class="hist-meta mono">${esc(formatLongDate(parseIsoDate(workout.date.slice(0, 10))))}${badge ? ` <span class="chat-chip">${esc(badge)}</span>` : ''}</div>
     </div>
     ${renderKindRow(workout, editable, kindEdit)}`;
@@ -4231,7 +4243,7 @@ function renderCoachWorkoutRow(workout, now) {
       <div class="hist-date mono">${esc(formatShortDate(parseIsoDate(workout.date.slice(0, 10))))}</div>
       <div class="hist-body">
         <div class="hist-title">
-          <span>${esc(sportLabel(workout.sport, workout.sport_detail))}</span>
+          <span>${esc(workoutLabel(workout))}</span>
           ${renderRpeChip(workout)}
           ${renderLoadChip(workout)}
         </div>

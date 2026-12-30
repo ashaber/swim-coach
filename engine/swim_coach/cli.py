@@ -20,6 +20,7 @@ import statistics
 import uuid
 from datetime import date, timedelta
 from pathlib import Path
+from typing import get_args
 from uuid import UUID, uuid4
 
 import yaml
@@ -68,6 +69,7 @@ from swim_coach.models import (
     HealthStatus,
     MacroPlan,
     Session,
+    Sport,
     ThresholdRecord,
     Wellness,
     WeekPlan,
@@ -2043,7 +2045,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ingest.add_argument("--rpe", type=int, help="0-10 (Foster CR-10 scale), overrides/sets the parsed rpe")
     p_ingest.add_argument(
         "--sport",
-        choices=["swim_pool", "swim_ow", "strength", "recovery", "cross_train", "bike"],
+        choices=list(get_args(Sport)),
         help="overrides the parsed sport",
     )
     p_ingest.add_argument("--save", action="store_true", help="persist the draft as a Workout")

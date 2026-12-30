@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import re
 from datetime import date, datetime, timedelta, timezone
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -34,7 +34,13 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 # values: "cycling/mountain", "cycling/road", "cycling/gravel_cycling",
 # "cycling/cyclocross") rather than a new field -- see that field's own
 # comment.
-Sport = Literal["swim_pool", "swim_ow", "strength", "recovery", "cross_train", "bike"]
+# xc_ski: cross-country skiing; skate vs classic is `Workout.discipline`, not a sport of its own.
+Sport = Literal["swim_pool", "swim_ow", "strength", "recovery", "cross_train", "bike", "xc_ski"]
+# Which disciplines a sport declares (`Workout.discipline`). A sport not listed has none. Every
+# value here needs a label in web/src/sports.js (tested).
+DISCIPLINES: dict[str, tuple[str, ...]] = {
+    "xc_ski": ("skate", "classic"),
+}
 
 # What a session/workout IS, for every sport (the single place that decides how it is analysed):
 #   workout   -- has a prescription (structured steps) to execute and be scored against
@@ -671,7 +677,7 @@ class Athlete(BaseModel):
         if value is None:
             return None
         days = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-        sports = ("swim_pool", "swim_ow", "strength", "recovery", "cross_train", "bike")
+        sports = get_args(Sport)
         kind_aliases = {
             "mobility": "yoga", "stretch": "yoga", "stretching": "yoga",
             "weights": "strength", "lifting": "strength", "gym": "strength", "kettlebell": "strength",
@@ -2855,6 +2861,12 @@ class Workout(BaseModel):
     # swim_ow (the Sport enum already distinguishes pool/open-water, so a
     # detail string there would be redundant).
     sport_detail: str | None = None
+    # Which discipline of its sport this was, one of `DISCIPLINES[sport]`. `discipline` is what the
+    # device reported (None = it did not say; `sport_detail` keeps the raw value) and is replaced on
+    # re-analysis; `discipline_override` is the athlete/coach's own choice and wins
+    # (`effective_discipline`). Additive/optional, no schema_version bump.
+    discipline: str | None = None
+    discipline_override: str | None = None
     # When this workout record was actually saved (DbStore: the real
     # `workouts.created_at` DB column, surfaced read-only -- see
     # store_db.row_to_workout; FileStore: always None, no equivalent
@@ -2893,6 +2905,19 @@ class Workout(BaseModel):
     def _drop_blank_section_notes(cls, v: dict[str, str]) -> dict[str, str]:
         return {label.strip(): text.strip() for label, text in v.items() if label.strip() and text.strip()}
 
+    @model_validator(mode="after")
+    def _discipline_follows_sport(self) -> "Workout":
+        """A sport that declares no disciplines carries none (e.g. the sport was corrected); one that
+        does accepts only its declared values."""
+        allowed = DISCIPLINES.get(self.sport)
+        if allowed is None:
+            self.discipline = self.discipline_override = None
+            return self
+        for value in (self.discipline, self.discipline_override):
+            if value is not None and value not in allowed:
+                raise ValueError(f"{value!r} is not a {self.sport} discipline, use one of {list(allowed)}")
+        return self
+
     # Deterministic mute switch: a plain boolean, not something inferred from
     # scanning message history, so it's a reliable control either party (or
     # the AI itself, told to recognize an explicit "stop responding here")
@@ -2907,6 +2932,11 @@ class Workout(BaseModel):
     def effective_kind(self) -> SessionKind | None:
         """The athlete/coach override when set, else the derived `kind`."""
         return self.kind_override or self.kind
+
+    @property
+    def effective_discipline(self) -> str | None:
+        """The athlete/coach choice when set, else what the device reported; None when unknown."""
+        return self.discipline_override or self.discipline
 
     def analyze(self, ctx: "AnalysisContext") -> "WorkoutAnalytics":
         """Analytics for this workout via the sport's registered analyzer

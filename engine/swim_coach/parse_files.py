@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 from swim_coach.analytics import GAP_THRESHOLD_S
 from swim_coach.analytics import stationary_pauses as _stationary_pauses
 from swim_coach.models import (
+    DISCIPLINES,
     DeviceDynamics,
     JumpRecord,
     SessionKind,
@@ -97,6 +98,8 @@ class WorkoutDraft(BaseModel):
     # swim_coach.models. Set by parse_fit only (tcx/csv carry no sub-sport
     # detail); always None for swim_pool/swim_ow.
     sport_detail: str | None = None
+    # Mirrors Workout.discipline: only what the device reported (None when it did not say).
+    discipline: str | None = None
     # Mirrors Workout.started_at -- see that field's docstring in
     # swim_coach.models. Set by parse_fit only, from the FIT session
     # frame's own start_time when it's a real datetime (see parse_fit
@@ -136,6 +139,7 @@ class WorkoutDraft(BaseModel):
             pauses=self.pauses,
             analytics=self.analytics,
             sport_detail=self.sport_detail,
+            discipline=self.discipline,
             started_at=self.started_at,
             kind=self.kind,
             device_dynamics=self.device_dynamics,
@@ -486,9 +490,11 @@ def _fit_sport(session_sport: object | None, session_sub_sport: object | None, w
         the same "cycling/mountain"/"cycling/road" free-text detail either
         way, from the same raw fields, regardless of which `Sport` bucket
         the activity resolves into.
-    Both carve-outs still count toward sRPE load, never swim volume, exactly
-    like cross_train does; a kayak/walk/hike/run file is untouched by this
-    change and still falls through to cross_train below.
+      - session.sport=="cross_country_skiing" maps to "xc_ski"; skate vs
+        classic is `ski_discipline_for`'s call.
+    All of these count toward load, never swim volume, exactly like
+    cross_train does; a kayak/walk/hike/run file still falls through to
+    cross_train below.
     """
     if session_sub_sport is not None and "open" in str(session_sub_sport).lower():
         return "swim_ow"
@@ -504,6 +510,8 @@ def _fit_sport(session_sport: object | None, session_sub_sport: object | None, w
         return "strength"
     if _is_cycling_sport(session_sport):
         return "bike"
+    if _is_xc_ski_sport(session_sport):
+        return "xc_ski"
     warnings.append(
         f"non-swim FIT sport '{session_sport}' mapped to cross_train "
         "(counts toward sRPE load, not swim volume)"
@@ -718,8 +726,8 @@ def _is_cycling_sport(session_sport: object | None) -> bool:
     mountain, gravel, etc. all share raw sport="cycling", distinguished
     only by sub_sport).
 
-    Gates whether `parse_fit` runs the stationary-speed pause detector at
-    all (see `library/11-workout-analytics.md`, "Stationary-speed pause
+    Gates (with `_is_xc_ski_sport`) whether `parse_fit` runs the
+    stationary-speed pause detector at all (see `library/11-workout-analytics.md`, "Stationary-speed pause
     detection" -- the pool/kayak reconciliation note). The detector is
     calibrated against real evidence from exactly this sport family (two
     real MTB `.fit` files); a real kayak fixture (tests/unit/fixtures/fit/
@@ -729,7 +737,8 @@ def _is_cycling_sport(session_sport: object | None) -> bool:
     threshold -- there is no "fast baseline, rare real stop" structure to
     exploit for a naturally slow-moving sport, unlike cycling. Scoping to
     cycling keeps the feature safe for the evidence it actually has,
-    without silently mis-flagging kayak/paddle/walk/swim sessions.
+    without silently mis-flagging kayak/paddle/walk/swim sessions. Skiing
+    was added on its own real-file evidence (same library section).
 
     Reused (engine/cycling-coach Part C) by `_fit_sport` for the same raw
     field, for an unrelated purpose (resolving the engine's own `Sport`
@@ -738,6 +747,17 @@ def _is_cycling_sport(session_sport: object | None) -> bool:
     activity," not two independently-drifting string checks.
     """
     return session_sport is not None and str(session_sport).strip().lower() == "cycling"
+
+
+def _is_xc_ski_sport(session_sport: object | None) -> bool:
+    """True for FIT session.sport "cross_country_skiing" (skate and classic both)."""
+    return session_sport is not None and str(session_sport).strip().lower() == "cross_country_skiing"
+
+
+def ski_discipline_for(session_sub_sport: object | None) -> str | None:
+    """The `DISCIPLINES["xc_ski"]` value the device named; None for "generic" or no sub-sport."""
+    sub_sport = str(session_sub_sport or "").lower()
+    return next((name for name in DISCIPLINES["xc_ski"] if name in sub_sport), None)
 
 
 _SEMICIRCLE_TO_DEG = 180.0 / (2**31)
@@ -980,7 +1000,7 @@ def _derive_grade(dist_m: list, altitude_m: list) -> list | None:
 
 
 def _build_series(
-    records_raw: list[dict], t0: datetime | None, *, extended: bool = False
+    records_raw: list[dict], t0: datetime | None, *, extended: bool = False, terrain: bool = False
 ) -> dict[str, list] | None:
     """Columnar {t_s, hr, speed_mps, dist_m, lat, lng} series from record
     frames, t_s measured from t0. A channel key is included only if at
@@ -993,12 +1013,16 @@ def _build_series(
     sport is `"cycling"` -- see `_is_cycling_sport`) additionally emits
     `power_w`, `cadence_rpm`, `altitude_m`, and a derived `grade` channel
     for the deterministic interval analyzer (`swim_coach.interval_analysis`).
-    Gated to cycling for the same reason `stationary_pauses` is: these
+    Gated to cycling because these
     channels drive cycling-specific interval-quality math, and a real kayak
     export DOES carry `enhanced_altitude` on every record -- emitting it
     unconditionally would change that regression fixture's parsed output.
     Swim/kayak/other-sport `.fit` files are unaffected: their series is
-    byte-identical to before this feature."""
+    byte-identical to before this feature.
+
+    `terrain=True` (cross-country skiing) emits only `cadence_rpm`,
+    `altitude_m` and `grade`. Never `power_w`: `load.session_load` would
+    score ski watts against the bike FTP."""
     if t0 is None or not records_raw:
         return None
 
@@ -1049,10 +1073,7 @@ def _build_series(
         any_lat = any_lat or la is not None
         any_lng = any_lng or lo is not None
 
-        if extended:
-            p = record.get("power")
-            power_w.append(p)
-            any_power = any_power or p is not None
+        if extended or terrain:
             c = record.get("cadence")
             cadence_rpm.append(c)
             any_cadence = any_cadence or c is not None
@@ -1061,6 +1082,10 @@ def _build_series(
                 a = record.get("altitude")
             altitude_m.append(a)
             any_alt = any_alt or a is not None
+        if extended:
+            p = record.get("power")
+            power_w.append(p)
+            any_power = any_power or p is not None
             g = record.get("grit")
             grit.append(g)
             any_grit = any_grit or g is not None
@@ -1349,12 +1374,13 @@ def parse_fit(path: str | Path) -> WorkoutDraft:
     # power/cadence/altitude channels share the exact same cycling gate --
     # one predicate, not two independently-drifting checks.
     is_cycling = _is_cycling_sport(session_sport)
+    is_ski = sport == "xc_ski"
     laps = _build_laps(laps_raw, t0, sport=sport, extended=is_cycling)
     lengths, idle_pauses = _build_lengths(lengths_raw, laps_raw, t0)
     timer_pauses = _build_timer_pauses(events_raw, t0)
     gap_pauses = _build_gap_pauses(records_raw, t0)
-    series = _build_series(records_raw, t0, extended=is_cycling)
-    stationary = _stationary_pauses(series) if series is not None and is_cycling else []
+    series = _build_series(records_raw, t0, extended=is_cycling, terrain=is_ski)
+    stationary = _stationary_pauses(series) if series is not None and (is_cycling or is_ski) else []
     pauses = _merge_pauses(timer_pauses, gap_pauses, idle_pauses, stationary)
     avg_speed_mps = (
         session_distance / session_duration_s
@@ -1391,6 +1417,7 @@ def parse_fit(path: str | Path) -> WorkoutDraft:
         series=series,
         elapsed_min=session_elapsed_s / 60 if session_elapsed_s is not None else None,
         sport_detail=detail,
+        discipline=ski_discipline_for(session_sub_sport) if is_ski else None,
         started_at=started_at,
         device_dynamics=_device_dynamics(session_dynamics, jumps_raw, t0),
     )

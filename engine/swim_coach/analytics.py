@@ -271,7 +271,7 @@ def stationary_pauses(series: dict) -> list[WorkoutPause]:
     treats `"stationary"` as the lowest-precedence source (see its
     docstring). Also deliberately does not know which *sport* it's being
     run against -- `parse_files.parse_fit` only calls this for sports
-    calibrated against real data (cycling; see the pool/kayak reconciliation
+    calibrated against real data (cycling and xc skiing; see the pool/kayak reconciliation
     note in library/11-workout-analytics.md), keeping this function itself
     a plain, reusable scan over any speed series.
     """

@@ -109,6 +109,22 @@ export const SPORTS = {
     canPushToGarmin: false,
     usesPace: false,
   },
+  xc_ski: {
+    // Neutral: a planned session has no discipline. `workouts.workoutLabel` names a logged workout
+    // from `disciplines` (the engine's `DISCIPLINES`: `name` in the select, `label` on its own).
+    // The first entry names a workout whose discipline is unknown; the select then says "Not set".
+    label: 'Cross-country ski',
+    category: 'xc_ski',
+    hasPlannedDistance: false,
+    hasSportDetail: false,
+    disciplines: [
+      { value: 'skate', name: 'Skate', label: 'Skate ski' },
+      { value: 'classic', name: 'Classic', label: 'Classic ski' },
+    ],
+    colorVar: '--c-xc-ski',
+    canPushToGarmin: false,
+    usesPace: false,
+  },
   cross_train: {
     label: 'Cross-train',
     category: 'cross_train',
@@ -139,6 +155,11 @@ export function sportHasPlannedDistance(sport) {
 
 export function sportHasDetail(sport) {
   return SPORTS[sport]?.hasSportDetail ?? false;
+}
+
+/** The sport's disciplines, [] for a sport without any. */
+export function sportDisciplines(sport) {
+  return SPORTS[sport]?.disciplines ?? [];
 }
 
 export function sportCanPushToGarmin(sport) {

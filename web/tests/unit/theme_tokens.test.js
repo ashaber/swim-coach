@@ -65,7 +65,7 @@ describe('background C theme tokens', () => {
 
   it('keeps sport and zone graphic colours at 3:1 on white', () => {
     const sport = ['--c-pool', '--c-ow', '--c-bike', '--c-strength', '--c-recovery', '--c-cross-train',
-      '--c-nutrition', '--c-yoga', '--c-form', '--c-signal'].map(token);
+      '--c-nutrition', '--c-yoga', '--c-form', '--c-signal', '--c-xc-ski'].map(token);
     for (const hex of [...sport, ...Object.values(ZONE_COLORS)]) {
       expect(contrast(hex, '#ffffff')).toBeGreaterThanOrEqual(3);
     }

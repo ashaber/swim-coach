@@ -2336,8 +2336,17 @@ def template_normalization_notes(template: dict[str, list[dict]] | None) -> list
     ]
 
 
+# Names an athlete uses for cross-country skiing; whole-phrase match only ("water ski", "nordic
+# curls" are not skiing). Also read by the backend's sport-word map.
+XC_SKI_WORDS: frozenset[str] = frozenset({
+    "xc_ski", "xc ski", "xc skiing", "ski", "skiing", "skate ski", "skate skiing", "classic ski", "classic skiing",
+    "cross-country ski", "cross-country skiing", "cross country ski", "cross country skiing",
+    "nordic", "nordic ski", "nordic skiing", "roller ski", "roller skiing",
+})
+
+
 def _generic_slot_sport(kind: str, slot: dict) -> str:
-    """Session sport for a template slot the engine has no content for (swim, run, row, hike ...):
+    """Session sport for a template slot the engine has no content for (swim, ski, run, row, hike ...):
     the slot's own `sport` if it gave a valid one, else a sensible guess from the kind."""
     if slot.get("sport"):
         return slot["sport"]
@@ -2345,6 +2354,8 @@ def _generic_slot_sport(kind: str, slot: dict) -> str:
         return "swim_ow"
     if "swim" in kind:
         return "swim_pool"
+    if kind in XC_SKI_WORDS:
+        return "xc_ski"
     return "cross_train"
 
 

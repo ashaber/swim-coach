@@ -157,6 +157,8 @@ def _reanalyze_workout(
             series_ref=draft.series_ref if not dry_run else existing.series_ref,
             external_id=existing.external_id,
             sport_detail=draft.sport_detail,
+            discipline=draft.discipline,
+            discipline_override=existing.discipline_override,  # athlete/coach choice -- preserved
             kind=draft.kind,
             device_dynamics=draft.device_dynamics,
             kind_override=existing.kind_override,  # athlete/coach retag -- preserved
@@ -189,7 +191,8 @@ def _reanalyze_workout(
             "planned_session_after": str(rebuilt.planned_session_id) if rebuilt.planned_session_id else None,
             "efforts_before": _efforts(existing),
             "efforts_after": _efforts(rebuilt),
-            "sport": existing.sport,
+            "sport_before": existing.sport,
+            "sport_after": rebuilt.sport,
             "pause_count_before": len(existing.pauses),
             "pause_count_after": len(rebuilt.pauses),
             "sport_detail_before": existing.sport_detail,
@@ -208,6 +211,7 @@ def _efforts(workout: Workout) -> int | None:
 def _changed(result: dict) -> bool:
     return (
         result["date_before"] != result["date_after"]
+        or result["sport_before"] != result["sport_after"]
         or result["planned_session_before"] != result["planned_session_after"]
         or result["efforts_before"] != result["efforts_after"]
         or result["pause_count_before"] != result["pause_count_after"]

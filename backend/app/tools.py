@@ -199,6 +199,7 @@ from swim_coach.race_day import (
     set_timeline as set_race_timeline,
 )
 from swim_coach.models import (
+    DISCIPLINES,
     Athlete,
     ChecklistItem,
     ChecklistSection,
@@ -230,6 +231,7 @@ from swim_coach.plan_check import check_macro, check_week, prose_only_pushable_s
 from swim_coach.plan import (
     SESSION_ADJUSTMENT_INCREASE_CAP_PCT,
     WEEKLY_VOLUME_RAMP_CAP,
+    XC_SKI_WORDS,
     counts_toward_bike_ramp,
     _template_week_sessions,
     bike_session_as,
@@ -497,7 +499,7 @@ SESSION_OVERRIDES_SCHEMA: dict[str, Any] = {
                     "Disambiguates when more than one session falls on "
                     "`date`. Omit if only one session that day. REQUIRED "
                     "with `add: true`. Use the athlete's own word -- kettlebell, yoga, run, hike, "
-                    "swim, cycling ... -- and it is saved as the closest plan sport (an unknown "
+                    "swim, cycling, ski ... -- and it is saved as the closest plan sport (an unknown "
                     "one becomes cross_train); never refuse because a sport has no exact match."
                 ),
             },
@@ -688,7 +690,7 @@ SESSION_ENTRY_SCHEMA: dict[str, Any] = {
         },
         "sport": {
             "type": "string",
-            "description": "Session's sport (e.g. 'swim_pool', 'swim_ow', 'bike', 'strength', 'recovery').",
+            "description": "Session's sport (e.g. 'swim_pool', 'swim_ow', 'bike', 'xc_ski', 'strength', 'recovery').",
         },
         "duration_min": {
             "type": "number",
@@ -1526,7 +1528,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                                 },
                                 "sport": {
                                     "type": "string",
-                                    "description": "optional: swim_pool, swim_ow, strength, recovery, cross_train or bike",
+                                    "description": "optional: swim_pool, swim_ow, strength, recovery, cross_train, bike or xc_ski",
                                 },
                                 "distance_m": {"type": "number", "description": "optional distance in metres"},
                                 "structure": {
@@ -1681,15 +1683,18 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "description": (
             "Retag a LOGGED workout's kind when the automatic one is wrong: workout (has a structured "
             "prescription, scored), race (an event), free_ride (no structure, even if scheduled), opener "
-            "(day before a race, never scored), warmup (race-day warm-up, never scored). Saves the override and re-runs its analysis."
+            "(day before a race, never scored), warmup (race-day warm-up, never scored). Saves the override and re-runs its analysis. "
+            "discipline labels which form of the sport it was, for sports that have them (xc_ski: skate or classic): "
+            "set it only when the athlete or coach said which, never infer it."
         ),
         "input_schema": {
             "type": "object",
             "properties": {
                 "workout_id": {"type": "string", "description": "The id (or a unique prefix) of the logged workout."},
                 "kind": {"type": "string", "enum": list(get_args(SessionKind))},
+                "discipline": {"type": "string", "enum": sorted({d for names in DISCIPLINES.values() for d in names})},
             },
-            "required": ["workout_id", "kind"],
+            "required": ["workout_id"],
             "additionalProperties": False,
         },
     },
@@ -4555,6 +4560,7 @@ def _summarize_workout(w: Workout, *, athlete: Athlete, hr_max: float | None, we
         "id": str(w.id),
         "date": w.date.isoformat(),
         "sport": w.sport,
+        "discipline": w.effective_discipline,
         "source": w.source,
         "distance_m": w.distance_m,
         "duration_min": w.duration_min,
@@ -4973,26 +4979,41 @@ def _handle_set_workout_kind(
 ) -> dict[str, Any]:
     """Sets `Workout.kind_override` (the athlete/coach's retag; it wins over the derived kind) and
     re-runs the workout's analysis under it. A workout with no stream keeps the override and
-    simply is not re-analysed."""
+    simply is not re-analysed. `discipline` is the athlete/coach's choice
+    for a sport that declares disciplines; a label only, so it never re-analyses."""
     workout_id_str = (input_data.get("workout_id") or "").strip()
     kind, kind_error = _session_kind_or_error(input_data.get("kind"), when="set_workout_kind")
     if not workout_id_str:
         return {"error": "workout_id is required"}
-    if kind is None or kind_error:
-        return {"error": kind_error or "kind is required"}
+    discipline = input_data.get("discipline") or None
+    if kind_error:
+        return {"error": kind_error}
+    if kind is None and discipline is None:
+        return {"error": "kind or discipline is required"}
 
     workout = find_workout_by_id(store.list_workouts(slug), workout_id_str)
     if workout is None:
         return {"error": f"no workout matching id {workout_id_str!r}"}
+    allowed = DISCIPLINES.get(workout.sport, ())
+    if discipline is not None and discipline not in allowed:
+        return {"error": f"{discipline!r} is not a {workout.sport} discipline, allowed: {list(allowed)}"}
     try:
-        workout.kind_override = kind
+        if discipline is not None:
+            workout.discipline_override = discipline
+        if kind is not None:
+            workout.kind_override = kind
         store.save_workout(slug, workout)
     except Exception as exc:  # noqa: BLE001
         log.error("storage write failed", what="workout kind", exc_info=True)
         return storage_error("workout", exc)
-    log.info("workout kind set", athlete=slug, workout_id=str(workout.id), kind=kind)
+    log.info("workout kind set", athlete=slug, workout_id=str(workout.id), kind=kind, discipline=discipline)
 
-    result: dict[str, Any] = {"updated": True, "workout_id": str(workout.id), "kind": kind}
+    result: dict[str, Any] = {"updated": True, "workout_id": str(workout.id)}
+    if discipline is not None:
+        result["discipline"] = discipline
+    if kind is None:
+        return result
+    result["kind"] = kind
     reanalysis = _handle_reanalyze_workout({"workout_id": str(workout.id)}, store=store, slug=slug)
     result["reanalyzed"] = bool(reanalysis.get("reanalyzed"))
     if "error" in reanalysis:
@@ -6177,6 +6198,7 @@ _SPORT_WORDS: dict[str, str] = {
     **dict.fromkeys(("swim", "swimming", "pool", "pool swim", "swim_pool"), "swim_pool"),
     **dict.fromkeys(("open water", "open-water", "open water swim", "ow", "ow swim", "swim_ow"), "swim_ow"),
     **dict.fromkeys(("cycling", "ride", "cycle", "mtb", "mountain bike", "cx", "cyclocross", "spin", "trainer", "bike"), "bike"),
+    **dict.fromkeys(XC_SKI_WORDS, "xc_ski"),
     "cross_train": "cross_train",
 }
 
