@@ -122,7 +122,7 @@ SPORT_HEALTH_TERMS: dict[str, tuple[str, ...]] = {
         "saddle sore", "saddle sores", "numb hands", "numb feet", "numb crotch", "road rash", "crash",
         "crashed", "fell off", "came off", "hit by a car", "hot foot", "carpal", "taint",
     ),
-    "xc_ski": ("crash", "crashed", "fell on", "frostbite", "frostnip", "numb fingers", "numb toes"),
+    "xc_ski": ("crash", "crashed", "fell on my", "frostbite", "frostnip", "numb fingers", "numb toes"),
     "strength": ("tweak", "tweaked", "strain", "strained", "pulled", "popped", "pinch*"),
     "cross_train": ("shin splints", "plantar fasciitis", "stress fracture", "runner's knee", "blister*",
                     "black toenail", "it band", "turned my ankle", "rolled my ankle"),
