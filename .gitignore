@@ -13,3 +13,6 @@ web/public/data/*.json
 # Supabase CLI local cache
 supabase/.temp/
 .env.local
+
+# research validator: fetched source texts and results, never committed
+research/.local/
