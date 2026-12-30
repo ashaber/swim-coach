@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import re
 from datetime import date, datetime, timedelta, timezone
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -34,7 +34,9 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 # values: "cycling/mountain", "cycling/road", "cycling/gravel_cycling",
 # "cycling/cyclocross") rather than a new field -- see that field's own
 # comment.
-Sport = Literal["swim_pool", "swim_ow", "strength", "recovery", "cross_train", "bike"]
+# xc_ski: cross-country skiing; skate vs classic is `Workout.ski_technique`, not a sport of its own.
+Sport = Literal["swim_pool", "swim_ow", "strength", "recovery", "cross_train", "bike", "xc_ski"]
+SkiTechnique = Literal["skate", "classic"]
 
 # What a session/workout IS, for every sport (the single place that decides how it is analysed):
 #   workout   -- has a prescription (structured steps) to execute and be scored against
@@ -671,7 +673,7 @@ class Athlete(BaseModel):
         if value is None:
             return None
         days = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-        sports = ("swim_pool", "swim_ow", "strength", "recovery", "cross_train", "bike")
+        sports = get_args(Sport)
         kind_aliases = {
             "mobility": "yoga", "stretch": "yoga", "stretching": "yoga",
             "weights": "strength", "lifting": "strength", "gym": "strength", "kettlebell": "strength",
@@ -2855,6 +2857,8 @@ class Workout(BaseModel):
     # swim_ow (the Sport enum already distinguishes pool/open-water, so a
     # detail string there would be redundant).
     sport_detail: str | None = None
+    # xc_ski only (see `_technique_follows_sport`). Additive/optional, no schema_version bump.
+    ski_technique: SkiTechnique | None = None
     # When this workout record was actually saved (DbStore: the real
     # `workouts.created_at` DB column, surfaced read-only -- see
     # store_db.row_to_workout; FileStore: always None, no equivalent
@@ -2892,6 +2896,12 @@ class Workout(BaseModel):
     @classmethod
     def _drop_blank_section_notes(cls, v: dict[str, str]) -> dict[str, str]:
         return {label.strip(): text.strip() for label, text in v.items() if label.strip() and text.strip()}
+
+    @model_validator(mode="after")
+    def _technique_follows_sport(self) -> "Workout":
+        """A ski workout always has a technique (skate unless said otherwise); no other sport has one."""
+        self.ski_technique = (self.ski_technique or "skate") if self.sport == "xc_ski" else None
+        return self
 
     # Deterministic mute switch: a plain boolean, not something inferred from
     # scanning message history, so it's a reliable control either party (or
