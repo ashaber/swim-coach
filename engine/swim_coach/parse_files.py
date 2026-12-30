@@ -98,7 +98,8 @@ class WorkoutDraft(BaseModel):
     # swim_coach.models. Set by parse_fit only (tcx/csv carry no sub-sport
     # detail); always None for swim_pool/swim_ow.
     sport_detail: str | None = None
-    # Mirrors Workout.discipline: only what the device reported (None when it did not say).
+    # Mirrors Workout.discipline. The parser sets only what the device reported (None when it did
+    # not say); the backend's `enrich_draft` then falls back to the athlete's usual one.
     discipline: str | None = None
     # Mirrors Workout.started_at -- see that field's docstring in
     # swim_coach.models. Set by parse_fit only, from the FIT session

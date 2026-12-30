@@ -245,6 +245,7 @@ export function profileFormFromAthlete(athlete) {
     // this section is read-only by design (profile changes for these
     // fields still go through the coach's update_athlete_profile tool).
     sports: Array.isArray(athlete.sports) ? athlete.sports : null,
+    disciplines: athlete.disciplines || {},
     ftpWatts: athlete.ftp_watts === null || athlete.ftp_watts === undefined
       ? ''
       : String(athlete.ftp_watts),

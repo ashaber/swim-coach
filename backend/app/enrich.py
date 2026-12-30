@@ -22,7 +22,7 @@ from uuid import UUID, uuid4
 from swim_coach.analysis import AnalysisContext
 from swim_coach.analysis import build_analysis_context as engine_build_analysis_context
 from swim_coach.formatting import iso_week_str
-from swim_coach.models import Session, Workout
+from swim_coach.models import DISCIPLINES, Session, Workout
 from swim_coach.parse_files import WorkoutDraft
 from swim_coach.quality import match_workout_to_session
 from swim_coach.store import StoreInterface
@@ -113,6 +113,9 @@ def enrich_draft(
         draft.series_ref = store.save_series(
             athlete, draft.date, draft.sport, workout_id or uuid4(), draft.series
         )
+
+    if draft.discipline is None and draft.sport in DISCIPLINES:
+        draft.discipline = store.load_athlete(athlete).usual_discipline(draft.sport)
 
     workout = draft.to_workout(athlete_id=uuid4(), workout_id=workout_id)
     ctx = build_analysis_context(store, athlete, workout, series=draft.series, elapsed_min=draft.elapsed_min)

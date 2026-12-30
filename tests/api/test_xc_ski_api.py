@@ -126,3 +126,45 @@ def test_discipline_is_refused_for_other_sports_and_bad_values(client) -> None:
     ski = _confirm(client)["id"]
     assert _kind(client, ski, {"discipline": "telemark"}).status_code == 422
     assert _kind(client, ski, {}).status_code == 422
+
+
+def _profile(athletes_dir: Path, body: dict) -> dict:
+    store = FileStore(base_dir=athletes_dir)
+    return tools.build_tool_handlers(store, slug="renee", expert_mode=False)["update_athlete_profile"](body)
+
+
+def _upload(client) -> dict:
+    files = {"file": (SKI_FIT.name, SKI_FIT.read_bytes(), "application/octet-stream")}
+    return client.post("/api/workouts/ingest?athlete=renee", files=files, headers=auth_headers()).json()
+
+
+def test_an_unlabelled_ski_takes_the_athletes_only_declared_discipline(client, athletes_dir) -> None:
+    assert _profile(athletes_dir, {"disciplines": {"xc_ski": ["skate"]}})["updated"] is True
+    draft = _upload(client)
+    assert (draft["discipline"], draft["sport_detail"]) == ("skate", "cross_country_skiing")
+    _profile(athletes_dir, {"disciplines": {"xc_ski": ["skate", "classic"]}})
+    assert _upload(client)["discipline"] is None
+
+
+def test_the_device_value_beats_the_athletes_usual_discipline(client, athletes_dir, monkeypatch) -> None:
+    from swim_coach import parse_files
+
+    monkeypatch.setattr(parse_files, "ski_discipline_for", lambda sub_sport: "classic")
+    _profile(athletes_dir, {"disciplines": {"xc_ski": ["skate"]}})
+    assert _upload(client)["discipline"] == "classic"
+
+
+def test_declaring_a_discipline_adds_its_sport_and_keeps_the_others(athletes_dir) -> None:
+    _profile(athletes_dir, {"sports": ["bike", "strength"]})
+    _profile(athletes_dir, {"disciplines": {"xc_ski": ["skate"]}})
+    athlete = FileStore(base_dir=athletes_dir).load_athlete("renee")
+    assert athlete.sports == ["bike", "strength", "xc_ski"]
+    assert athlete.disciplines == {"xc_ski": ["skate"]}
+    _profile(athletes_dir, {"disciplines": {"xc_ski": []}})
+    athlete = FileStore(base_dir=athletes_dir).load_athlete("renee")
+    assert (athlete.sports, athlete.disciplines) == (["bike", "strength", "xc_ski"], {})
+
+
+@pytest.mark.parametrize("bad", [{"xc_ski": ["telemark"]}, {"bike": ["skate"]}, {"xc_ski": "skate"}, ["skate"]])
+def test_an_invalid_discipline_declaration_is_refused(athletes_dir, bad) -> None:
+    assert "disciplines" in _profile(athletes_dir, {"disciplines": bad})["error"]

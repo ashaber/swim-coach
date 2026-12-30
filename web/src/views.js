@@ -40,7 +40,7 @@ import { buildCourseSectors, buildRaceEfficiency, buildFreeRide, powerCurveView,
 import { visibleThreadMessages, COACH_ONLY, COACH_ONLY_LABEL } from './threadVisibility.js';
 import { sportHasPlannedDistance, sportCanPushToGarmin, sportUsesPace, sportDisciplines } from './sports.js';
 import {
-  sportLabel, workoutLabel, knownDiscipline, sourceBadge, formatWorkoutDistance, formatAnalyticsLine,
+  sportLabel, workoutLabel, declaredSportLabels, knownDiscipline, sourceBadge, formatWorkoutDistance, formatAnalyticsLine,
   formatDrift, formatSplit, formatPauses, formatSwolf, formatMovingVsElapsed,
   formatOffset, formatClock, formatLengthsSummary, formatSyncResult,
   formatWorkoutChatLabel, HISTORY_DISPLAY_CAP, formatPower,
@@ -3792,7 +3792,7 @@ function renderSportsThresholdsPanel({ form, load }) {
   }
 
   const sportsHtml = form.sports && form.sports.length > 0
-    ? `<div class="settings-actions">${form.sports.map((s) => `<span class="chat-chip">${esc(sportLabel(s))}</span>`).join('')}</div>`
+    ? `<div class="settings-actions">${declaredSportLabels(form.sports, form.disciplines).map((s) => `<span class="chat-chip">${esc(s)}</span>`).join('')}</div>`
     : '<p class="field-hint" style="margin:0;">Not yet set -- treated as swim-only until a coach configures it.</p>';
 
   const thresholdRows = [
