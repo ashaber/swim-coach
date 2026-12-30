@@ -16,7 +16,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from swim_coach.health_vocab import BodyRegion, HealthSource, Onset, Restriction, Severity
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_serializer, model_validator
 
 # cross_train: logged non-swim endurance activity (kayak, run, ride, ...).
 # Counts toward sRPE load (load.py is sport-agnostic there) but never toward
@@ -2709,6 +2709,14 @@ class WorkoutAnalytics(BaseModel):
     # lap mark) that mtb_dynamics, course_sectors, race_efficiency, pacing and the race lap table all
     # read; the raw device laps stay on `Workout.laps`. Additive/optional.
     laps: list[CanonicalLap] = Field(default_factory=list)
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_ski(self, handler):
+        """No `ski` key outside skiing, so every other sport's stored and served analytics are unchanged."""
+        data = handler(self)
+        if data.get("ski") is None:
+            data.pop("ski", None)
+        return data
 
 
 WorkoutChatSenderRole = Literal["athlete", "ai_coach", "coach"]

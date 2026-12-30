@@ -76,7 +76,7 @@ def test_other_sports_never_get_or_show_the_ski_block(sport: str) -> None:
     draft = parse_fit(FIT_DIR / "real_xc_ski_flat.fit")
     workout = draft.to_workout(athlete_id=uuid.uuid4()).model_copy(update={"sport": sport, "discipline": None})
     analytics = workout.analyze(AnalysisContext(series=draft.series, elapsed_min=draft.elapsed_min))
-    assert analytics.ski is None
+    assert analytics.ski is None and "ski" not in analytics.model_dump() and '"ski"' not in analytics.model_dump_json()
     assert analytics.cardiac_drift_pct is not None  # still reported outside skiing
     assert "ski" not in analytics_for_coach(analytics, sport=sport)
 
