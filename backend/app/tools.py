@@ -231,6 +231,7 @@ from swim_coach.plan_check import check_macro, check_week, prose_only_pushable_s
 from swim_coach.plan import (
     SESSION_ADJUSTMENT_INCREASE_CAP_PCT,
     WEEKLY_VOLUME_RAMP_CAP,
+    XC_SKI_WORDS,
     counts_toward_bike_ramp,
     _template_week_sessions,
     bike_session_as,
@@ -6196,9 +6197,7 @@ _SPORT_WORDS: dict[str, str] = {
     **dict.fromkeys(("swim", "swimming", "pool", "pool swim", "swim_pool"), "swim_pool"),
     **dict.fromkeys(("open water", "open-water", "open water swim", "ow", "ow swim", "swim_ow"), "swim_ow"),
     **dict.fromkeys(("cycling", "ride", "cycle", "mtb", "mountain bike", "cx", "cyclocross", "spin", "trainer", "bike"), "bike"),
-    **dict.fromkeys(("ski", "skiing", "skate ski", "skate skiing", "cross-country ski", "cross-country skiing",
-                     "cross country ski", "cross country skiing", "xc ski", "nordic", "nordic ski",
-                     "nordic skiing", "classic ski", "roller ski"), "xc_ski"),
+    **dict.fromkeys(XC_SKI_WORDS, "xc_ski"),
     "cross_train": "cross_train",
 }
 

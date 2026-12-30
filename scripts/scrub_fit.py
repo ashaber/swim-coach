@@ -1,10 +1,10 @@
 """Blank the private parts of a Garmin .fit file so a REAL activity can be a public test fixture.
 
 Works in place on the file's own bytes (same frames, same sizes; only values change), so the result
-is still the device's file, not a synthetic one. It is an ALLOWLIST: only named, non-position fields of the
-messages in `KEEP_MESSAGES` survive, plus every timestamp. Everything else -- GPS positions, bounding boxes, the user
-profile (weight, height, sleep times), HR zones, serial numbers, device info, developer fields and
-any field the FIT profile does not name -- is overwritten with that type's FIT "invalid" value,
+is still the device's file, not a synthetic one. It is an ALLOWLIST: only the fields in `KEEP_FIELDS`
+survive, plus every timestamp. Everything else -- GPS positions, bounding boxes, the user profile
+(weight, height, sleep times), profile names, calories, HR zones, serial numbers, device info,
+developer fields and any field the FIT profile does not name -- is overwritten with that type's FIT "invalid" value,
 which every reader treats as absent. The file CRC is then recomputed.
 
     python scripts/scrub_fit.py raw.fit tests/unit/fixtures/fit/real_x.fit
@@ -21,8 +21,24 @@ from fitdecode.profile import MESSAGE_TYPES
 from fitdecode.utils import compute_crc
 
 TIMESTAMP_FIELD = 253
-KEEP_MESSAGES: frozenset[str] = frozenset({"file_id", "session", "lap", "length", "record", "event", "sport", "activity"})
-PRIVATE_NAME_PARTS: tuple[str, ...] = ("position_", "nec_", "swc_", "serial_number")
+_TIMES = frozenset({"start_time", "total_elapsed_time", "total_timer_time"})
+_TOTALS = _TIMES | {
+    "message_index", "event", "event_type", "sport", "sub_sport", "total_distance", "total_ascent", "total_descent",
+    "enhanced_avg_speed", "enhanced_max_speed", "avg_speed", "max_speed", "avg_heart_rate", "max_heart_rate",
+    "avg_temperature", "min_temperature", "max_temperature", "avg_power", "avg_cadence", "swim_stroke",
+    "num_lengths", "num_active_lengths", "total_strokes",
+}
+KEEP_FIELDS: dict[str, frozenset[str]] = {
+    "file_id": frozenset({"type", "manufacturer", "time_created"}),
+    "session": _TOTALS | {"trigger", "first_lap_index", "num_laps", "pool_length", "pool_length_unit"},
+    "lap": _TOTALS | {"lap_trigger", "first_length_index"},
+    "length": _TIMES | {"message_index", "event", "event_type", "length_type", "swim_stroke", "total_strokes"},
+    "record": frozenset({"distance", "speed", "enhanced_speed", "altitude", "enhanced_altitude", "heart_rate",
+                         "cadence", "power", "temperature", "grit", "flow"}),
+    "event": frozenset({"event", "event_type", "timer_trigger"}),
+    "sport": frozenset({"sport", "sub_sport"}),
+    "activity": frozenset({"type", "num_sessions", "event", "event_type", "total_timer_time"}),
+}
 
 # FIT base type number (low 5 bits) -> (size, little-endian invalid value).
 _INVALID: dict[int, bytes] = {
@@ -43,10 +59,8 @@ def _keeps(global_num: int, field_num: int) -> bool:
     if field_num == TIMESTAMP_FIELD:
         return True
     message = MESSAGE_TYPES.get(global_num)
-    if message is None or message.name not in KEEP_MESSAGES:
-        return False
-    field = message.fields.get(field_num)
-    return field is not None and not any(part in field.name for part in PRIVATE_NAME_PARTS)
+    field = message.fields.get(field_num) if message else None
+    return field is not None and field.name in KEEP_FIELDS.get(message.name, frozenset())
 
 
 def scrub(raw: bytes) -> bytes:

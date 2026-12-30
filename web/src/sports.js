@@ -110,8 +110,9 @@ export const SPORTS = {
     usesPace: false,
   },
   xc_ski: {
-    // `workouts.sportLabel` swaps in "Classic ski" from a logged workout's ski_technique.
-    label: 'Skate ski',
+    // Neutral: a planned session has no technique. `workouts.sportLabel` names a logged workout
+    // "Skate ski" / "Classic ski" from its ski_technique.
+    label: 'Cross-country ski',
     category: 'xc_ski',
     hasPlannedDistance: false,
     hasSportDetail: false,

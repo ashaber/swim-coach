@@ -38,8 +38,9 @@ def _private(frames: list[tuple[str, dict]]) -> set[str]:
     found = set()
     for message, values in frames:
         for name in values:
+            free = name in ("name", "sport_profile_name", "total_calories")
             unnamed = name.startswith("unknown") and not name.endswith("_253")
-            if "position" in name or "serial" in name or unnamed:
+            if "position" in name or "serial" in name or unnamed or free:
                 found.add(f"{message}.{name}")
             elif message in ("user_profile", "device_info", "time_in_zone") and name != "timestamp":
                 found.add(f"{message}.{name}")

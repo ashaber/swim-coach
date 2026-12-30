@@ -12,7 +12,7 @@ const SKI = {
 
 describe('xc_ski', () => {
   it('has a registry entry with its own colour and icon', () => {
-    expect(SPORTS.xc_ski.label).toBe('Skate ski');
+    expect(SPORTS.xc_ski.label).toBe('Cross-country ski');
     expect(sportColorVar('xc_ski')).toBe('--c-xc-ski');
     expect(sportCanPushToGarmin('xc_ski')).toBe(false);
     expect(sportUsesPace('xc_ski')).toBe(false);
@@ -23,7 +23,7 @@ describe('xc_ski', () => {
   it('labels by technique and never shows the raw FIT detail', () => {
     expect(sportLabel('xc_ski', 'cross_country_skiing', 'classic')).toBe('Classic ski');
     expect(sportLabel('xc_ski', 'cross_country_skiing', 'skate')).toBe('Skate ski');
-    expect(sportLabel('xc_ski')).toBe('Skate ski');
+    expect(sportLabel('xc_ski')).toBe('Cross-country ski');
   });
 
   it('stores technique only on a ski workout, defaulting to skate', () => {

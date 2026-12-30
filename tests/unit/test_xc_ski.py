@@ -191,7 +191,7 @@ def test_template_ski_kinds_plan_as_xc_ski(kind: str) -> None:
     assert _generic_slot_sport(kind, {}) == "xc_ski"
 
 
-@pytest.mark.parametrize("kind", ["skills", "skipping", "run", "hike"])
+@pytest.mark.parametrize("kind", ["skills", "skipping", "run", "hike", "water ski", "nordic curls", "nordic walking"])
 def test_template_kinds_that_only_contain_ski_letters_are_not_skiing(kind: str) -> None:
     assert _generic_slot_sport(kind, {}) == "cross_train"
 

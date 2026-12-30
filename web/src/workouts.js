@@ -48,6 +48,8 @@ const SPORT_DETAIL_PRETTY = {
   cycling: 'Bike', // generic cycling, no useful sub-detail
 };
 
+const SKI_LABELS = { skate: 'Skate ski', classic: 'Classic ski' };
+
 function prettySportDetail(sportDetail) {
   const lastSegment = sportDetail.split('/').pop();
   if (SPORT_DETAIL_PRETTY[lastSegment]) return SPORT_DETAIL_PRETTY[lastSegment];
@@ -64,9 +66,9 @@ function prettySportDetail(sportDetail) {
  * detail, renders exactly as before. Base label comes from src/sports.js --
  * the one source of truth -- with the same raw-value fallback this
  * function always had for a genuinely unrecognized sport. `skiTechnique`
- * names an xc_ski workout "Classic ski"; anything else reads "Skate ski". */
+ * names a logged xc_ski workout "Skate ski" / "Classic ski". */
 export function sportLabel(sport, sportDetail, skiTechnique) {
-  if (sport === 'xc_ski' && skiTechnique === 'classic') return 'Classic ski';
+  if (sport === 'xc_ski' && SKI_LABELS[skiTechnique]) return SKI_LABELS[skiTechnique];
   const base = SPORTS[sport]?.label || sport;
   if (sportHasDetail(sport) && sportDetail) {
     return `${base} · ${prettySportDetail(sportDetail)}`;

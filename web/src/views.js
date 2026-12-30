@@ -80,7 +80,7 @@ const SESSION_LEGEND = [
   { key: 'bike', colorVar: '--c-bike', label: 'Bike' },
   { key: 'strength', colorVar: '--c-strength', label: 'Strength' },
   { key: 'recovery', colorVar: '--c-recovery', label: 'Recovery' },
-  { key: 'xc_ski', colorVar: '--c-xc-ski', label: 'Skate ski' },
+  { key: 'xc_ski', colorVar: '--c-xc-ski', label: 'Cross-country ski' },
   { key: 'cross_train', colorVar: '--c-cross-train', label: 'Cross-train (synced)' },
   { key: 'nutrition', colorVar: '--c-nutrition', label: 'Fueling plan' },
   { key: 'yoga', colorVar: '--c-yoga', label: 'Yoga / mobility' },
