@@ -98,4 +98,74 @@ describe('renderChatMarkdown', () => {
     expect((html.match(/<tr>/g) || []).length).toBe(4); // 1 header + 3 data rows
     expect(html).toContain('Threshold intervals');
   });
+
+  describe('links', () => {
+    it.each([
+      '[plan](https://example.com/a?q=1&r=2)',
+      '[plan](http://example.com)',
+      '[plan](HTTPS://example.com)',
+    ])('keeps an http(s) link: %s', (md) => {
+      expect(renderChatMarkdown(md)).toMatch(/<a href="https?:\/\/example\.com[^"]*">plan<\/a>/i);
+    });
+
+    it('links to the address that was checked, not the original spelling', () => {
+      const html = renderChatMarkdown('[ride](https:example.com/a "my ride")');
+      expect(html).toContain('<a href="https://example.com/a" title="my ride">ride</a>');
+    });
+
+    it('does not double-escape an address that already has an entity', () => {
+      expect(renderChatMarkdown('[a](https://example.com/?q=1&amp;r=2)')).toContain('href="https://example.com/?q=1&amp;r=2"');
+    });
+
+    it('keeps a bare URL clickable', () => {
+      expect(renderChatMarkdown('see https://example.com/a')).toContain('<a href="https://example.com/a">');
+    });
+
+    it.each([
+      '[tap **here**](javascript:alert(1))',
+      '[tap **here**](JaVaScRiPt:alert(1))',
+      '[tap **here**](java&#115;cript:alert(1))',
+      '[tap **here**](javascript&colon;alert(1))',
+      '[tap **here**](java&Tab;script:alert(1))',
+      '[tap **here**](data:text/html,hi)',
+      '[tap **here**](vbscript:x)',
+      '[tap **here**](//evil.example)',
+      '[tap **here**](../relative)',
+      '[tap **here**][r]\n\n[r]: javascript:alert(1)',
+    ])('shows only the label for any other address: %s', (md) => {
+      const html = renderChatMarkdown(md);
+      expect(html).not.toContain('<a');
+      expect(html).toContain('tap <strong>here</strong>');
+    });
+
+    it('cannot break out of the link attributes', () => {
+      const html = renderChatMarkdown('[t](https://example.com "a\\" onmouseover=\\"x")');
+      expect(html).not.toMatch(/"\s+onmouseover=/);
+    });
+  });
+
+  describe('images', () => {
+    it.each([
+      ['![swim chart](https://evil.example/p.png?d=secret)', 'swim chart'],
+      ['![swim chart](data:image/png;base64,AAAA)', 'swim chart'],
+      ['![swim chart][r]\n\n[r]: https://evil.example/p.png', 'swim chart'],
+      ['![](https://evil.example/p.png)', 'image'],
+    ])('never loads an image, and shows its description instead: %s', (md, text) => {
+      const html = renderChatMarkdown(md);
+      expect(html).not.toContain('<img');
+      expect(html).not.toContain('evil.example');
+      expect(html).toContain(text);
+    });
+
+    it('keeps the link around an image, without the image', () => {
+      const html = renderChatMarkdown('[![chart](https://evil.example/p.png)](https://example.com)');
+      expect(html).toContain('<a href="https://example.com/">chart</a>');
+      expect(html).not.toContain('evil.example');
+    });
+
+    it('does not let an image description inject markup or an unsafe link', () => {
+      const html = renderChatMarkdown('![<b onclick=x> [y](javascript:alert(1))](https://evil.example/p.png)');
+      expect(html).not.toMatch(/<(b|a|img)\b/);
+    });
+  });
 });

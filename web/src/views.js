@@ -20,7 +20,7 @@ import {
 } from './raceDay.js';
 import { timelineAnchorId } from './raceOverlayNav.js';
 import { TOOL_LABELS } from './chat.js';
-import { esc } from './html.js';
+import { esc, safeHref } from './html.js';
 import { renderGoalsCard } from './goals.js';
 import { buildDrill, buildRaceView } from './raceView.js';
 import { renderRaceCards, renderSectionDrill } from './raceViewRender.js';
@@ -364,32 +364,6 @@ function renderStructureBlock(block) {
       <h4>${esc(block.label)}</h4>
       <p class="detail-notes">${esc(block.content)}</p>
     </section>`;
-}
-
-/** A URL safe to put in an `href`, or null if it isn't one.
- *
- * `esc()` is NOT sufficient on its own here. Escaping defuses quote/angle-
- * bracket injection *into the attribute*, but `href="javascript:alert(1)"`
- * needs no escaping to be dangerous -- the browser executes it on tap
- * regardless. `WorkoutStep.reference_url` is a plain `str` with no
- * validation (models.py keeps optional fields loose on purpose) and is
- * reachable from a coach-authored `session_overrides.structured` payload,
- * so the scheme has to be rejected outright rather than merely escaped.
- *
- * Allow-list, not deny-list: only `http:`/`https:` pass. Parsed with `URL`
- * rather than a string prefix check, so casing, leading/trailing
- * whitespace, and percent-encoding tricks all normalize before the
- * comparison instead of slipping past a naive `startsWith`. A rejected or
- * unparseable URL returns null and the caller falls back to plain text --
- * the athlete still sees the exercise, just without a link. */
-function safeHref(url) {
-  if (!url) return null;
-  try {
-    const parsed = new URL(String(url).trim());
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
-  } catch {
-    return null; // relative or malformed -- nothing safe to link to
-  }
 }
 
 /** One `renderStructuredWorkout` line as its own indented div -- a repeat's
