@@ -16,6 +16,9 @@ SOURCE = "Power rose 4.7% in one group. Neither group improved VO2max."
         ("changed by -1.4%", "Power changed by \u22121.4%."),
         ("p < 0.05", "The effect was real (p < 0.05)."),
         ("10^2 cells", "about 10^2 cells"),
+        # A footnote number run onto the end of a sentence is not a decimal.
+        ("It improved performance.", "It improved performance.5 Others disagree."),
+        ("peak 1288.7 \u00b1 62.6 W", "a peak 1288.7 \u00b1 62.6 W was seen"),
         # An earlier, cut-off occurrence doesn't hide a later whole one.
         ("5% faster", "One was 15% faster, the other 5% faster."),
     ],
@@ -61,6 +64,15 @@ def test_rejects_text_the_source_does_not_contain(excerpt: str, source: str) -> 
         ("significant change", "a non-significant change"),
         ("riders were well", "riders were well-trained"),
         ("riders don", "riders don\u2019t improve"),
+        ("5% faster", "Riders were .5% faster"),
+        ("05 for power", "p < .05 for power"),
+        ("200 metres", "They swam 1 200 metres"),
+        ("200 metres", "They swam 1\u2009200 metres"),
+        ("They swam 1", "They swam 1 200 metres"),
+        ("rose by 4", "It rose by 4\u00b77%"),
+        ("7% rise", "a 4\u00b77% rise"),
+        ("about 10", "about 10\u207b\u2076 M"),
+        ("rose by 1.5", "rose by 1.5 \u00d7 10^6"),
     ],
 )
 def test_rejects_a_quote_cut_inside_a_word_or_number(excerpt: str, source: str) -> None:
@@ -76,6 +88,10 @@ def test_rejects_a_quote_cut_inside_a_word_or_number(excerpt: str, source: str) 
         ("-10% gain", "a 5\u201310% gain"),
         ("0.05 for power", "p < 0.05 for power"),
         ("the p value was <", "the p value was <0.05"),
+        ("0.05 for power", "p <= 0.05 for power"),
+        ("20 riders", "\u2248 20 riders"),
+        ("rose by 5", "rose by 5 \u2013 10%"),
+        ("peak 1288.7", "peak 1288.7 \u00b1 62.6 W"),
     ],
 )
 def test_rejects_a_quote_that_drops_a_sign_range_or_comparison(excerpt: str, source: str) -> None:

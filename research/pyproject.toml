@@ -7,11 +7,8 @@ name = "swim-coach-research"
 version = "0.1.0"
 description = "Checks whether a research source supports the claim that cites it."
 requires-python = ">=3.11"
-# Its own package so the coach backend's `anthropic<1.0` pin stays untouched.
 dependencies = [
-    "anthropic>=2.25,<3",
     "pydantic>=2.7",
-    "PyYAML>=6.0",
 ]
 
 [project.optional-dependencies]

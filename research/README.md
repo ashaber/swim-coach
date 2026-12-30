@@ -4,7 +4,7 @@ Checks whether a source supports the claim that cites it. One claim, one source,
 It helps sort the human review queue. It never clears an `UNREVIEWED` marker in `library/`; only a
 person does that (`docs/research-workflow.md`).
 
-This is a separate package because it needs a newer `anthropic` than the coach backend allows.
+This is a separate package because PR 3 needs a newer `anthropic` than the coach backend allows.
 
 ```
 pip install -e "research/[dev]"
