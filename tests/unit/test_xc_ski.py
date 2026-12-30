@@ -8,9 +8,22 @@ from pathlib import Path
 from typing import get_args
 
 import pytest
-from swim_coach.load import session_load
-from swim_coach.models import Athlete, Sport, Workout
+from swim_coach.formatting import iso_week_str
+from swim_coach.garmin_export import to_garmin_fit_workout
+from swim_coach.load import session_load, weekly_volume_m
+from swim_coach.models import (
+    Athlete,
+    Session,
+    Sport,
+    Workout,
+    WorkoutStep,
+    WorkoutStructure,
+    WorkoutTarget,
+)
 from swim_coach.parse_files import _build_series, _fit_sport, parse_fit, ski_technique_for
+from swim_coach.plan import _generic_slot_sport, generate_week
+from swim_coach.quality import match_workout_to_session
+from test_plan import _make_bike_macro
 
 
 def _workout(**overrides) -> Workout:
@@ -153,3 +166,48 @@ def test_ride_fixture_keeps_its_series() -> None:
     draft = parse_fit(FIT_DIR / "real_mtb_race.fit")
     assert draft.sport == "bike" and draft.ski_technique is None
     assert {"altitude_m", "grade"} <= set(draft.series)
+
+
+def _session(day: date, sport: str) -> Session:
+    return Session(
+        id=uuid.uuid4(), athlete_id=uuid.uuid4(), date=day, sport=sport, source="ai_coach", duration_min=75.0,
+        intensity={"anchor": "rpe"}, purpose="ski",
+    )
+
+
+def test_ski_workout_matches_a_planned_ski_session_the_same_day() -> None:
+    planned = _session(date(2026, 12, 29), "xc_ski")
+    sessions = [_session(date(2026, 12, 29), "bike"), planned]
+    assert match_workout_to_session(_workout(), sessions) is planned
+
+
+def test_ski_never_counts_in_swim_volume() -> None:
+    assert weekly_volume_m([_workout()], date(2026, 12, 28)) == 0
+
+
+@pytest.mark.parametrize("kind", ["ski", "skate ski", "xc ski", "nordic", "roller ski", "skiing", "xc_ski"])
+def test_template_ski_kinds_plan_as_xc_ski(kind: str) -> None:
+    assert _generic_slot_sport(kind, {}) == "xc_ski"
+
+
+@pytest.mark.parametrize("kind", ["skills", "skipping", "run", "hike"])
+def test_template_kinds_that_only_contain_ski_letters_are_not_skiing(kind: str) -> None:
+    assert _generic_slot_sport(kind, {}) == "cross_train"
+
+
+def test_garmin_export_refuses_xc_ski() -> None:
+    structured = WorkoutStructure(items=[
+        WorkoutStep(label="ski", role="interval", duration_kind="time_s", duration_value=600,
+                    target=WorkoutTarget(basis="rpe", low=3.0, high=4.0), modality="swim"),
+    ])
+    with pytest.raises(ValueError):
+        to_garmin_fit_workout(structured, sport="xc_ski", name="ski")
+
+
+def test_week_generator_never_schedules_skiing_on_its_own() -> None:
+    athlete, _event, macro = _make_bike_macro()
+    athlete = athlete.model_copy(update={"sports": ["bike", "xc_ski"]})
+    week_start = macro.blocks[0].start_date
+    week = generate_week(athlete, macro, iso_week_str(week_start), week_start, primary_sport="bike")
+    assert week.sessions
+    assert not [s for s in week.sessions if s.sport == "xc_ski"]

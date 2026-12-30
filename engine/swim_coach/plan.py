@@ -23,6 +23,7 @@ removed and replaced.
 from __future__ import annotations
 
 import math
+import re
 import warnings
 from datetime import date, timedelta
 from typing import Any, Literal
@@ -2337,7 +2338,7 @@ def template_normalization_notes(template: dict[str, list[dict]] | None) -> list
 
 
 def _generic_slot_sport(kind: str, slot: dict) -> str:
-    """Session sport for a template slot the engine has no content for (swim, run, row, hike ...):
+    """Session sport for a template slot the engine has no content for (swim, ski, run, row, hike ...):
     the slot's own `sport` if it gave a valid one, else a sensible guess from the kind."""
     if slot.get("sport"):
         return slot["sport"]
@@ -2345,6 +2346,8 @@ def _generic_slot_sport(kind: str, slot: dict) -> str:
         return "swim_ow"
     if "swim" in kind:
         return "swim_pool"
+    if kind == "xc_ski" or re.search(r"\b(ski|skiing|nordic)\b", kind):
+        return "xc_ski"
     return "cross_train"
 
 

@@ -497,7 +497,7 @@ SESSION_OVERRIDES_SCHEMA: dict[str, Any] = {
                     "Disambiguates when more than one session falls on "
                     "`date`. Omit if only one session that day. REQUIRED "
                     "with `add: true`. Use the athlete's own word -- kettlebell, yoga, run, hike, "
-                    "swim, cycling ... -- and it is saved as the closest plan sport (an unknown "
+                    "swim, cycling, ski ... -- and it is saved as the closest plan sport (an unknown "
                     "one becomes cross_train); never refuse because a sport has no exact match."
                 ),
             },
@@ -688,7 +688,7 @@ SESSION_ENTRY_SCHEMA: dict[str, Any] = {
         },
         "sport": {
             "type": "string",
-            "description": "Session's sport (e.g. 'swim_pool', 'swim_ow', 'bike', 'strength', 'recovery').",
+            "description": "Session's sport (e.g. 'swim_pool', 'swim_ow', 'bike', 'xc_ski', 'strength', 'recovery').",
         },
         "duration_min": {
             "type": "number",
@@ -1526,7 +1526,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                                 },
                                 "sport": {
                                     "type": "string",
-                                    "description": "optional: swim_pool, swim_ow, strength, recovery, cross_train or bike",
+                                    "description": "optional: swim_pool, swim_ow, strength, recovery, cross_train, bike or xc_ski",
                                 },
                                 "distance_m": {"type": "number", "description": "optional distance in metres"},
                                 "structure": {
@@ -6178,6 +6178,9 @@ _SPORT_WORDS: dict[str, str] = {
     **dict.fromkeys(("swim", "swimming", "pool", "pool swim", "swim_pool"), "swim_pool"),
     **dict.fromkeys(("open water", "open-water", "open water swim", "ow", "ow swim", "swim_ow"), "swim_ow"),
     **dict.fromkeys(("cycling", "ride", "cycle", "mtb", "mountain bike", "cx", "cyclocross", "spin", "trainer", "bike"), "bike"),
+    **dict.fromkeys(("ski", "skiing", "skate ski", "skate skiing", "cross-country ski", "cross-country skiing",
+                     "cross country ski", "cross country skiing", "xc ski", "nordic", "nordic ski",
+                     "nordic skiing", "classic ski", "roller ski"), "xc_ski"),
     "cross_train": "cross_train",
 }
 

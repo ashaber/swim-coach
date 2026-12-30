@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import uuid
+from datetime import date
 from pathlib import Path
 
 import httpx
+import pytest
 from fakes import auth_headers
+from swim_coach.models import Session, WorkoutStep, WorkoutStructure, WorkoutTarget
 from swim_coach.store import FileStore
 
+from app import tools
+from app.garmin_push import build_workout_event
 from app.sync import IntervalsAthleteConfig, IntervalsClient, sync_athlete
 
 SKI_FIT = Path(__file__).resolve().parents[1] / "unit" / "fixtures" / "fit" / "real_xc_ski_flat.fit"
@@ -59,3 +65,28 @@ def test_sync_stores_a_ski_activity_with_its_technique(athletes_dir: Path) -> No
     assert sync_athlete(cfg, store=store, client=client)["saved"] == 1
     (saved,) = [w for w in store.list_workouts("renee") if w.external_id == "intervals:i555"]
     assert (saved.sport, saved.ski_technique) == ("xc_ski", "skate")
+
+
+@pytest.mark.parametrize("word", [
+    "ski", "Skiing", "skate ski", "skate skiing", "cross-country ski", "cross-country skiing", "cross country ski",
+    "cross country skiing", "xc ski", "nordic", "nordic ski", "nordic skiing", "classic ski", "roller ski", "xc_ski",
+])
+def test_plan_sport_words_map_to_xc_ski(word: str) -> None:
+    assert tools._normalize_plan_sport(word)[0] == "xc_ski"
+
+
+def test_water_ski_is_not_cross_country_skiing() -> None:
+    assert tools._normalize_plan_sport("water ski")[0] == "cross_train"
+
+
+def test_garmin_push_refuses_a_ski_session() -> None:
+    structured = WorkoutStructure(items=[
+        WorkoutStep(label="ski", role="interval", duration_kind="time_s", duration_value=600,
+                    target=WorkoutTarget(basis="rpe", low=3.0, high=4.0), modality="swim"),
+    ])
+    session = Session(
+        id=uuid.uuid4(), athlete_id=uuid.uuid4(), date=date(2026, 12, 29), sport="xc_ski", source="ai_coach",
+        duration_min=60.0, intensity={"anchor": "rpe"}, purpose="ski", structured=structured,
+    )
+    with pytest.raises(ValueError, match="xc_ski"):
+        build_workout_event(session)
