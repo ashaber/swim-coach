@@ -158,6 +158,23 @@ def test_reanalyze_athlete_updates_the_device_discipline_and_keeps_the_choice(at
     assert (after[old_row.id].sport, after[old_row.id].discipline) == ("xc_ski", None)
 
 
+def test_reanalyze_athlete_keeps_what_only_the_stored_row_has(athletes_dir: Path) -> None:
+    store = FileStore(base_dir=athletes_dir)
+    message = {"id": str(uuid.uuid4()), "sender_role": "athlete", "body": "felt good", "created_at": "2026-06-13T20:00:00Z"}
+    kept = dict(chat_messages=[message], chat_ai_muted=True, pool_length_m=25.0, pool_unit="m")
+    original = _save_synced_workout(store, "renee", activity_id="i-mtb", date=MTB_DATE, sport=MTB_SPORT, **kept)
+    cfg = IntervalsAthleteConfig(slug="renee", intervals_athlete_id="i999", api_key="test-key")
+    handler = _download_handler({"i-mtb": FIT_MTB_FIXTURE.read_bytes()}, requested=[])
+
+    reanalyze_athlete(cfg, store=store, dry_run=False, client=_make_client(handler))
+
+    updated = next(w for w in store.list_workouts("renee") if w.id == original.id)
+    assert updated.distance_m > 1
+    for field in kept:
+        assert getattr(updated, field) == getattr(original, field), field
+    assert updated.started_at is not None  # file-derived
+
+
 def test_dry_run_reports_a_sport_change_even_when_nothing_else_differs(athletes_dir: Path, capsys) -> None:
     store = FileStore(base_dir=athletes_dir)
     ski = (FIT_MTB_FIXTURE.parent / "real_xc_ski_flat.fit").read_bytes()
