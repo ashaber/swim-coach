@@ -35,10 +35,10 @@ cards:
 - section: stationary-speed-pause-detection
   heading: Stationary-speed pause detection
   summary: Documents 0.5 m/s / 30s speed-based stop-detection thresholds, calibrated against real MTB
-    bottle-stop data, scoped only to cycling FIT files; flagged as untested and possibly wrong for open-water
+    bottle-stop data, scoped to cycling and cross-country ski FIT files (ski checked on two real files); flagged as untested and possibly wrong for open-water
     swim GPS drift.
   recommendation: none -- background only
-  content_hash: 9bca22d938876b1a7a4daa0845d81740aa97dd3924b112f380b01af6c633b937
+  content_hash: 9cf2898998cf77a071f5b45f312a0dfdb3d41203da0fb76c2542f1ca69f1f105
 - section: walk-run-fit-sport-label-sanity-check
   heading: Walk/run FIT sport-label sanity check
   summary: Relabels a device's "running" sport as "walking" display text when average session speed falls
