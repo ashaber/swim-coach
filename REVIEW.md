@@ -57,9 +57,13 @@ Look hardest for injection: prompt, SQL and XSS. Trace untrusted text from
 where it enters to where it is used.
 
 Give the attack: who does it, what they send, what they get. Report a hole this
-PR introduces in full, because it gets fixed before merge. This repo is public,
-so if the hole already exists on `main`, post only "Security: check privately"
-with the file name, and no details.
+PR introduces in full, because it gets fixed before merge.
+
+This repo is public, so keep one kind of finding private: a hole already on
+`main` that an outsider or another user could exploit. For that, post only
+"Security: check privately" with the file name, and no details. Explain
+everything else in full, including gaps in the section 1 guardrails that already
+exist on `main`. If you can't tell which kind it is, keep it private.
 
 ## 3. Model or code
 
@@ -95,6 +99,13 @@ Flag:
 - **One home per rule.** Flag knowledge duplicated across functions, across
   engine and backend, or across Python and JavaScript. The offline app needs some
   copies in JavaScript; those need a test that fails when the two sides differ.
+- **Same concept, same shape.** When a PR adds a field, type or stored value,
+  search for how the code already represents that concept for its siblings (other
+  sports, providers, plan types). They usually aren't in the diff. Flag a new
+  representation, and name the existing ones. A telltale sign is a field that is
+  valid for only one member of a set. Ask: would the next sport need its own
+  field too? Stored data and API fields matter most, because changing them after
+  merge means a migration.
 - **One reason to change.** Flag functions that mix fetching, deciding and
   formatting, and additions to functions already too long to follow.
 - **Dependencies point inward.** The engine never knows about HTTP, the model or

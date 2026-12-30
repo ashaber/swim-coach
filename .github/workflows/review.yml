@@ -10,7 +10,8 @@
 #     because anyone can comment on a public repo.
 #   - `Read` is deliberately not in --allowedTools: listing it would allow every path on the runner.
 #     Without it, reads work only inside the checkout, minus the denied paths that hold tokens.
-#   - REVIEW.md comes from the base branch, so editing it in a PR doesn't change that PR's review.
+#   - REVIEW.md always comes from main, even for a PR into another branch, so neither the PR nor its
+#     base branch can change the rules it is reviewed under.
 #     This file does come from the PR: a PR that edits it controls its own review. Check changes
 #     under .github/ by hand.
 #
@@ -42,15 +43,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Write the diff and the base branch's REVIEW.md
+      - name: Write the diff and main's REVIEW.md
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
-          rm -rf pr.diff
-          git diff "$BASE_SHA...$HEAD_SHA" > pr.diff
-          rm -rf REVIEW.md
-          git show "$BASE_SHA:REVIEW.md" > REVIEW.md
+          # Branches, not the event's base.sha: GitHub leaves that at an older commit on open PRs.
+          rm -rf pr.diff REVIEW.md
+          git diff "refs/remotes/origin/$BASE_REF...$HEAD_SHA" > pr.diff
+          git show refs/remotes/origin/main:REVIEW.md > REVIEW.md
 
       - id: claude
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
