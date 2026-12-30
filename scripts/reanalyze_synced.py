@@ -165,6 +165,11 @@ def _reanalyze_workout(
             race_start_s=existing.race_start_s,  # athlete/coach-set race start -- preserved
             section_splits=existing.section_splits,  # athlete-chosen section splits -- preserved
             section_notes=existing.section_notes,  # athlete/coach notes on sections -- preserved
+            chat_messages=existing.chat_messages,  # the workout's chat thread -- preserved
+            chat_ai_muted=existing.chat_ai_muted,
+            started_at=draft.started_at or existing.started_at,
+            pool_length_m=draft.pool_length_m or existing.pool_length_m,
+            pool_unit=draft.pool_unit or existing.pool_unit,
         )
         if existing.race_start_s is not None or existing.section_splits:
             # These steer the analysis itself (race window / canonical laps / section table): re-run it
