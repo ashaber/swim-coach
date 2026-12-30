@@ -400,6 +400,7 @@ def _ingest_activity(
             series_ref=draft.series_ref,
             external_id=f"intervals:{activity_id}",
             sport_detail=draft.sport_detail,
+            ski_technique=draft.ski_technique,
             kind=draft.kind,
             device_dynamics=draft.device_dynamics,
         )

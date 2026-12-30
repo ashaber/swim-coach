@@ -4555,6 +4555,7 @@ def _summarize_workout(w: Workout, *, athlete: Athlete, hr_max: float | None, we
         "id": str(w.id),
         "date": w.date.isoformat(),
         "sport": w.sport,
+        "ski_technique": w.ski_technique,
         "source": w.source,
         "distance_m": w.distance_m,
         "duration_min": w.duration_min,

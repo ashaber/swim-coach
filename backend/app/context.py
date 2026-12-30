@@ -2431,6 +2431,7 @@ def render_focused_workout(
         "date": workout.date.isoformat(),
         "sport": workout.sport,
         "sport_detail": workout.sport_detail,
+        "ski_technique": workout.ski_technique,
         "source": workout.source,
         "distance_m": workout.distance_m,
         "duration_min": workout.duration_min,
