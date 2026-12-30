@@ -10,6 +10,7 @@ from typing import get_args
 import pytest
 from swim_coach.formatting import iso_week_str
 from swim_coach.garmin_export import to_garmin_fit_workout
+from swim_coach.health_vocab import compile_terms, sport_terms
 from swim_coach.load import session_load, weekly_volume_m
 from swim_coach.models import (
     Athlete,
@@ -211,3 +212,11 @@ def test_week_generator_never_schedules_skiing_on_its_own() -> None:
     week = generate_week(athlete, macro, iso_week_str(week_start), week_start, primary_sport="bike")
     assert week.sessions
     assert not [s for s in week.sessions if s.sport == "xc_ski"]
+
+
+@pytest.mark.parametrize("text", [
+    "I had a crash on the descent", "crashed twice", "fell on my wrist", "frostbite on an ear", "bit of frostnip",
+    "numb fingers after", "numb toes",
+])
+def test_ski_health_terms_are_detected_for_skiers(text: str) -> None:
+    assert compile_terms(sport_terms(["xc_ski"])).search(text)
