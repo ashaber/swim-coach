@@ -99,6 +99,13 @@ Flag:
 - **One home per rule.** Flag knowledge duplicated across functions, across
   engine and backend, or across Python and JavaScript. The offline app needs some
   copies in JavaScript; those need a test that fails when the two sides differ.
+- **Same concept, same shape.** When a PR adds a field, type or stored value,
+  search for how the code already represents that concept for its siblings (other
+  sports, providers, plan types). They usually aren't in the diff. Flag a new
+  representation, and name the existing ones. A telltale sign is a field that is
+  valid for only one member of a set. Ask: would the next sport need its own
+  field too? Stored data and API fields matter most, because changing them after
+  merge means a migration.
 - **One reason to change.** Flag functions that mix fetching, deciding and
   formatting, and additions to functions already too long to follow.
 - **Dependencies point inward.** The engine never knows about HTTP, the model or
