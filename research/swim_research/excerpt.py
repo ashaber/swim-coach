@@ -23,8 +23,8 @@ _CUTS = tuple((re.compile(before), re.compile(after)) for before, after in (
     (r"\S$", r"[\^⁺⁻]"),                    # 10|^2, 10|⁻⁶
     (r"[\^⁺⁻]$", r"\S"),                    # 10^|2
     (r"\d$", r"\s?%"),                      # 15|%
-    (r"\d$", r"\s?[-±×]\s?\.?\d"),         # 5| - 10, 1288.7| ± 62.6
-    (r"[-+±×<>≤≥=~≈]\s?$", r"\.?\d"),      # -|1.4, p < |0.05
+    (r"\d%?$", r"\s?[-±×]\s?\.?\d"),        # 5| - 10, 5%|-10%, 1288.7| ± 62.6
+    (r"[-+±×<>≤≥=~≈∼≃≅≦≧⩽⩾≪≫]\s?$", r"\.?\d"),  # -|1.4, p < |0.05
 ))
 _CUT_CONTEXT = 5  # characters a pattern above can look at on either side
 
@@ -34,7 +34,8 @@ def normalize(text: str) -> str:
 
     NFC, not NFKC: NFKC turns 10² into 102, so a changed number could pass.
     """
-    text = unicodedata.normalize("NFC", text).translate(_SAME_CHARACTER)
+    visible = "".join(c for c in text if unicodedata.category(c) != "Cf")  # e.g. soft hyphens
+    text = unicodedata.normalize("NFC", visible).translate(_SAME_CHARACTER)
     return re.sub(r"\s+", " ", text).strip()
 
 

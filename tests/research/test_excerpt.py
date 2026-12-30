@@ -16,6 +16,8 @@ SOURCE = "Power rose 4.7% in one group. Neither group improved VO2max."
         ("changed by -1.4%", "Power changed by \u22121.4%."),
         ("p < 0.05", "The effect was real (p < 0.05)."),
         ("10^2 cells", "about 10^2 cells"),
+        # Invisible characters, such as soft hyphens, are ignored.
+        ("an insignificant change", "an in\u00adsignificant\u200b change"),
         # A footnote number run onto the end of a sentence is not a decimal.
         ("It improved performance.", "It improved performance.5 Others disagree."),
         ("peak 1288.7 \u00b1 62.6 W", "a peak 1288.7 \u00b1 62.6 W was seen"),
@@ -63,6 +65,7 @@ def test_rejects_text_the_source_does_not_contain(excerpt: str, source: str) -> 
         ("the ride", "the riders"),
         ("significant change", "a non-significant change"),
         ("riders were well", "riders were well-trained"),
+        ("significant change", "an in\u00adsignificant change"),
         ("riders don", "riders don\u2019t improve"),
         ("5% faster", "Riders were .5% faster"),
         ("05 for power", "p < .05 for power"),
@@ -92,6 +95,9 @@ def test_rejects_a_quote_cut_inside_a_word_or_number(excerpt: str, source: str) 
         ("20 riders", "\u2248 20 riders"),
         ("rose by 5", "rose by 5 \u2013 10%"),
         ("peak 1288.7", "peak 1288.7 \u00b1 62.6 W"),
+        ("rose by 5%", "rose by 5%\u201310%"),
+        ("rose by 5%", "rose by 5% \u00b1 2%"),
+        *(("20 riders", f"{sign}20 riders") for sign in "\u223c\u2243\u2245\u2266\u2267\u2a7d\u2a7e\u226a\u226b"),
     ],
 )
 def test_rejects_a_quote_that_drops_a_sign_range_or_comparison(excerpt: str, source: str) -> None:

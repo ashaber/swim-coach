@@ -44,11 +44,16 @@ def test_record_rejects_an_unknown_source_scope() -> None:
 
 @pytest.mark.parametrize(
     "identifier",
-    ["https://example.com/paper", "www.example.com", "pubmed.ncbi.nlm.nih.gov/11726481", "PMC1234567", "PMID 11726481", "PubMed: 11726481", "doi:10.1234/x", "10.1234/x"],
+    ["https://example.com/paper", "www.example.com", "example.com/paper", "nih.gov", "pubmed.ncbi.nlm.nih.gov/11726481", "PMC1234567", "PMID 11726481", "PubMed: 11726481", "doi:10.1234/x", "10.1234/x"],
 )
 def test_record_rejects_a_url_or_database_id_in_the_citation(identifier: str) -> None:
     with pytest.raises(ValidationError, match="title, authors and year"):
         ClaimRecord(**{**RECORD, "source_citation": f"A title, An Author, 2020, {identifier}"})
+
+
+def test_record_accepts_a_journal_named_like_a_website() -> None:
+    citation = "A title, An Author, 2015, E-balonmano.com: Revista de Ciencias del Deporte"
+    assert ClaimRecord(**{**RECORD, "source_citation": citation}).source_citation == citation
 
 
 def test_verdict_accepts_a_supported_claim_with_no_gap() -> None:

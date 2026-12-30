@@ -10,7 +10,7 @@ NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)
 # An earlier research pass invented links and database IDs, so sources are named by title, authors
 # and year (library/00-conventions.md).
 _LINK_OR_DATABASE_ID = re.compile(
-    r"https?://|\bwww\.|\.(?:com|gov|net|org)\b|"
+    r"https?://|\bwww\.|\.(?:com|gov|net|org)/|\bnih\.gov\b|"
     r"\bPMC\d+|\b(?:PMID|PubMed)\s*:?\s*\d+|\bdoi\s*:|\b10\.\d{4,}/", re.IGNORECASE
 )
 
