@@ -46,11 +46,14 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           rm -rf pr.diff
           git diff "$BASE_SHA...$HEAD_SHA" > pr.diff
           rm -rf REVIEW.md
-          git show "$BASE_SHA:REVIEW.md" > REVIEW.md
+          # The branch, not BASE_SHA: GitHub keeps BASE_SHA at an older commit on open PRs, so a
+          # rule merged since then would be missed.
+          git show "refs/remotes/origin/$BASE_REF:REVIEW.md" > REVIEW.md
 
       - id: claude
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
