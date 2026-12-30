@@ -57,9 +57,13 @@ Look hardest for injection: prompt, SQL and XSS. Trace untrusted text from
 where it enters to where it is used.
 
 Give the attack: who does it, what they send, what they get. Report a hole this
-PR introduces in full, because it gets fixed before merge. This repo is public,
-so if the hole already exists on `main`, post only "Security: check privately"
-with the file name, and no details.
+PR introduces in full, because it gets fixed before merge.
+
+This repo is public, so keep one kind of finding private: a hole already on
+`main` that an outsider or another user could exploit. For that, post only
+"Security: check privately" with the file name, and no details. Explain
+everything else in full, including gaps in the section 1 guardrails that already
+exist on `main`. If you can't tell which kind it is, keep it private.
 
 ## 3. Model or code
 
