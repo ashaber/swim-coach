@@ -50,14 +50,16 @@
 //     reader didn't ask for, and its URL can carry their data to whoever
 //     wrote it. Nothing in the app or library uses them. The description is
 //     shown instead.
-import { marked } from 'marked';
+import { marked, Renderer } from 'marked';
 import { esc, safeHref } from './html.js';
 import log from './log.js';
 
 const SAFE_RENDERER = {
-  link({ href, tokens }) {
-    // `false` tells marked to use its own link renderer.
-    return safeHref(href) ? false : this.parser.parseInline(tokens);
+  link(token) {
+    const href = safeHref(token.href);
+    if (!href) return this.parser.parseInline(token.tokens);
+    // Link to the address that was checked, not the original spelling of it.
+    return Renderer.prototype.link.call(this, { ...token, href });
   },
   image({ tokens }) {
     return this.parser.parseInline(tokens) || 'image';

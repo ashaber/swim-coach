@@ -108,6 +108,15 @@ describe('renderChatMarkdown', () => {
       expect(renderChatMarkdown(md)).toMatch(/<a href="https?:\/\/example\.com[^"]*">plan<\/a>/i);
     });
 
+    it('links to the address that was checked, not the original spelling', () => {
+      const html = renderChatMarkdown('[ride](https:example.com/a "my ride")');
+      expect(html).toContain('<a href="https://example.com/a" title="my ride">ride</a>');
+    });
+
+    it('does not double-escape an address that already has an entity', () => {
+      expect(renderChatMarkdown('[a](https://example.com/?q=1&amp;r=2)')).toContain('href="https://example.com/?q=1&amp;r=2"');
+    });
+
     it('keeps a bare URL clickable', () => {
       expect(renderChatMarkdown('see https://example.com/a')).toContain('<a href="https://example.com/a">');
     });
@@ -150,7 +159,7 @@ describe('renderChatMarkdown', () => {
 
     it('keeps the link around an image, without the image', () => {
       const html = renderChatMarkdown('[![chart](https://evil.example/p.png)](https://example.com)');
-      expect(html).toContain('<a href="https://example.com">chart</a>');
+      expect(html).toContain('<a href="https://example.com/">chart</a>');
       expect(html).not.toContain('evil.example');
     });
 
