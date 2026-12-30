@@ -205,7 +205,8 @@ heart-rate drift mostly reflect the course. No study supports any of these value
 
 - `GRADE_WINDOW_M = 100.0`: grade is measured over a centred 100 m of a uniform distance grid; the 30 m per-sample grade is
   too noisy for ski data. `CLIMB_GRADE = 0.02` / `DESCENT_GRADE = -0.02`: at or beyond +2% / -2% is climb / descent.
-- `MIN_SEGMENT_M = 100.0`: a shorter stretch of one terrain joins its longer neighbour, shortest first.
+- `MIN_SEGMENT_M = 50.0`: a shorter stretch of one terrain joins its longer neighbour, shortest first. A 100 m minimum folded
+  real flats into the climbs around them; the split barely moves between 50 and 70 m.
 - `ASCENT_HYSTERESIS_M = 1.0`: altitude must move 1 m before it counts, matching device totals. `MIN_ALTITUDE_COVERAGE =
   0.9`: no terrain read unless altitude spans 90% of the distance.
 - `MIN_HALF_S = 180.0`: first-half vs second-half efficiency needs 3 moving minutes of that terrain in each half.

@@ -22,7 +22,7 @@ from swim_coach.models import SkiClimb, SkiTerrainAnalytics, SkiTerrainSplit, Wo
 GRADE_WINDOW_M = 100.0  # centred window the grade is measured over
 CLIMB_GRADE = 0.02  # at or above: climb
 DESCENT_GRADE = -0.02  # at or below: descent; between the two: flat
-MIN_SEGMENT_M = 100.0  # a shorter stretch of one terrain joins its neighbour
+MIN_SEGMENT_M = 50.0  # a shorter stretch of one terrain joins its neighbour
 MIN_HALF_S = 180.0  # a terrain needs this much moving time in each half for a half-to-half read
 MAX_CLIMBS = 5
 ASCENT_HYSTERESIS_M = 1.0  # altitude must move this far before it counts as ascent or descent
@@ -246,7 +246,7 @@ def build_ski_terrain(series: dict | None, pauses: Sequence[WorkoutPause]) -> Sk
     dist, alt = _profile(samples, spans)
     start_m, end_m = samples[0][1], samples[-1][1]
     total_m = end_m - start_m
-    if total_m < MIN_SEGMENT_M or len(dist) < 2 or dist[-1] - dist[0] < MIN_ALTITUDE_COVERAGE * total_m:
+    if total_m < GRADE_WINDOW_M or len(dist) < 2 or dist[-1] - dist[0] < MIN_ALTITUDE_COVERAGE * total_m:
         return None
     steps = _steps(samples, spans)
     moving_s = sum(s.moving_s for s in steps)

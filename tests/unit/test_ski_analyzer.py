@@ -15,8 +15,8 @@ FIT_DIR = Path(__file__).parent / "fixtures" / "fit"
 
 # name -> device ascent/descent, minutes and flat m/beat per (climb, flat, descent)
 FIXTURES = {
-    "flat": {"device": (56, 65), "minutes": (2.1, 60.2, 0.6), "flat": 1.034, "climb": 0.888},
-    "rolling": {"device": (263, 269), "minutes": (38.9, 19.1, 23.9), "flat": 1.40, "climb": 1.058},
+    "flat": {"device": (56, 65), "minutes": (2.6, 59.3, 1.0), "flat": 1.034, "climb": 0.893},
+    "rolling": {"device": (263, 269), "minutes": (35.3, 24.7, 21.8), "flat": 1.342, "climb": 1.044},
 }
 
 

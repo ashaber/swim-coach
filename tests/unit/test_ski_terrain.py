@@ -100,10 +100,18 @@ def test_climbs_are_the_longest_five_in_time_order() -> None:
     assert [round(c.distance_m / 100) for c in climbs] == [7, 3, 6, 4, 5]
 
 
-def test_a_segment_under_100_m_merges_into_its_neighbour() -> None:
-    result = build_ski_terrain(_series([(1000, 0.0), (60, 0.05), (1000, 0.0)]), [])
+def test_a_segment_under_the_minimum_merges_into_its_neighbour(monkeypatch) -> None:
+    series = _series([(1000, 0.0), (75, 0.03), (1000, 0.0)])  # about 40 m reads as climb
+    result = build_ski_terrain(series, [])
     assert result.climbs == []
-    assert _by_terrain(result)["flat"].distance_m == pytest.approx(2060, abs=20)
+    assert _by_terrain(result)["flat"].distance_m == pytest.approx(2075, abs=20)
+    monkeypatch.setattr("swim_coach.ski_terrain.MIN_SEGMENT_M", 10.0)
+    assert len(build_ski_terrain(series, []).climbs) == 1  # it was the merge that removed it
+
+
+def test_a_real_flat_between_two_climbs_is_not_swallowed() -> None:
+    result = build_ski_terrain(_series([(600, 0.05), (150, 0.0), (600, 0.05)]), [])
+    assert len(result.climbs) == 2
 
 
 def test_a_stop_inside_a_climb_counts_in_no_time_speed_or_hr_figure() -> None:

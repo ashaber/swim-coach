@@ -120,6 +120,7 @@ BIKE_FIELDS: frozenset[str] = frozenset(
 
 SKI_FIELDS: frozenset[str] = frozenset({"ski"})
 
+
 def prune_nulls(x):
     """Drop None values and empty lists/dicts recursively (the coach does not need to read
     what is absent)."""

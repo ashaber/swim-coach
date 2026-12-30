@@ -71,7 +71,7 @@ cards:
     per heartbeat on flats and climbs; every threshold is an unvalidated engineering default.
   recommendation: Compare flat or climb metres per heartbeat only on the same venue in similar snow; do
     not read whole-session heart-rate drift on a ski.
-  content_hash: 79f23a7536a483e7354c71c1ed1c092e942d9fcc45720d34b931dd7b6a284dac
+  content_hash: f56c868fa0ee8736f92022683bdb6071db5f48b7c5d0802375dc33f4a0f4983a
 - section: what-s-still-a-gap
   heading: What's still a gap
   summary: 'Lists open gaps: no citation for cardiac-drift thresholds in swimming, the even-split ±2%
