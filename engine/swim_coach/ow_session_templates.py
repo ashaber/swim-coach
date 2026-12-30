@@ -11,7 +11,7 @@ architectural pattern: a plain Python function that takes `distance_m` and
 `css_pace_s` and returns a `WorkoutStructure` template (relative
 `basis="zone"` targets, resolved later by `workout_templates.resolve_template`
 against whichever real athlete the coach/planner is authoring for -- nothing
-here is Renee-specific or hardcoded to any one athlete's numbers).
+here is athlete-specific or hardcoded to any one athlete's numbers).
 
 Motivation: today, `plan.py`'s `generate_week` leaves the week's actual long
 swim / stage sessions with `structure=None`/`structured=None` -- real

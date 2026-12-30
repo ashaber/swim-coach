@@ -634,7 +634,7 @@ raw research input, not itself citable).
   (**45±13y**) and 32 male endurance athletes; 77% of women flagged on
   LEAF-Q; only 9% had low lumbar BMD. **Authors explicitly warn
   peri-menopausal symptoms may have artificially inflated LEAF-Q scores.**
-  The closest study found to Renee's age band. Confidence: medium.
+  The closest study found to a masters female age band. Confidence: medium.
 - **✓ Fahrenholtz I.L., Sjödin A., Benardot D., Tornberg Å.B., Skouby S.,
   Faber J., Sundgot-Borgen J., Melin A.K. (2018)** — "Within-day energy
   deficiency and reproductive function in female endurance athletes" —

@@ -26,7 +26,7 @@ see `library/03-periodization.md`'s "Load monitoring" section for the full
 writeup): a workout's real training load does not depend on whether the
 athlete bothered to survey it.** RPE adds fidelity on top of a real,
 objective load number -- it does not gate whether a load number exists at
-all. Confirmed against Renee's real logged history: 63 workouts synced from
+all. Confirmed against the athlete's real logged history: 63 workouts synced from
 her watch via intervals.icu, but only 1 carries an RPE (the other 62 are
 pure device telemetry -- HR, pace -- with no subjective survey attached). The
 old behavior (`session_load` returning ``None`` for a missing RPE, and
@@ -60,7 +60,7 @@ documented gap, not a solved problem -- a future pass could calibrate
 TRIMP/pace-IF against this athlete's own historical sRPE-vs-HR data once
 enough dual-logged sessions exist to fit a personal scaling factor, but
 inventing an uncited scaling constant now would trade one silent
-distortion for another. Revisit once Renee logs more RPE alongside her
+distortion for another. Revisit once the athlete logs more RPE alongside her
 watch data.
 
 **Partial fix, for whichever athlete has one:** when `Athlete.lthr_bpm`
@@ -1702,7 +1702,7 @@ def compute_compliance(
     athlete must only ever be affected by generalization work relevant to
     their own sport. "Swim-primary" = any planned session with sport in
     {swim_pool, swim_ow} -- every real swim athlete's week has one, so this
-    is byte-identical to calling `compliance()` directly for Renee (or any
+    is byte-identical to calling `compliance()` directly for the athlete (or any
     other swim athlete) today; this function is purely an additive
     selection layer on top, never a behavior change for swim.
 

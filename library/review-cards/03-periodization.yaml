@@ -32,7 +32,7 @@ cards:
   recommendation: Coach uses these read-only signals (load ratios, wellness composite, compliance, CTL/ATL/TSB)
     to judge when to cut, hold, or advance volume; ACWR and CTL/ATL/TSB constants are provisional, not
     gating.
-  content_hash: 589aec8da5476c41e9c276a0f6f7d8c2b109ace4a6f2b940a78b839710321353
+  content_hash: 96d0ca04fc5ef79a06e873d52d5c010c68bc66459faf85c2907938e3d173c91c
 - section: informational-only-80-20-intensity-balance
   heading: 'Informational-only: 80/20 intensity balance'
   summary: The 80/20 easy/hard intensity-balance rule has no verified citation (Seiler's polarized-training

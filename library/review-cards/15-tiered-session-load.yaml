@@ -4,19 +4,19 @@ added: 2026-08-26
 cards:
 - section: the-problem-this-fixes
   heading: The problem this fixes
-  summary: 62 of Renee's 63 real logged workouts lacked RPE and session_load returned None for them, so
+  summary: 62 of the athlete's 63 real logged workouts lacked RPE and session_load returned None for them, so
     daily_loads silently excluded most of her real training from every load signal (CTL/ATL/TSB, ACWR,
     monotony).
   recommendation: Trust the load graphs (CTL/ATL/ACWR) as complete even on days you skip the RPE survey
     -- you don't need to backfill RPE just to make a workout count.
-  content_hash: 4ae29a923537c84e522b3b9022a5de0fb1b830bf997c6d87f70a73e784e973bf
+  content_hash: c4f1d5eb3101328fc16520e33ba33aa1040bbccf4466639fcaabfd75cf5b2075
 - section: the-four-tiers
   heading: The four tiers
   summary: Load uses measured signals first -- power TSS, HR-based TRIMP, swim pace intensity -- then sRPE
     (HRR-normalized with LTHR), then duration-only.
   recommendation: Keep logging RPE; it stays on record and sets load only for sessions with no power, HR, or
     pace data.
-  content_hash: decb23c27d95e1e04b11f11239c0d2b46db021f81b4aca443e95a55e155a3dc9
+  content_hash: 5b6c57e8999804a44cbe240d1227ca954e587811f3509f534a2dc37e7656f742
 - section: known-limitation-the-tiers-are-not-on-one-numeric-scale
   heading: 'Known limitation: the tiers are not on one numeric scale'
   summary: sRPE and HR-based TRIMP scores aren't directly comparable -- TRIMP typically scores a third

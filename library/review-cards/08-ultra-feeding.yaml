@@ -31,7 +31,7 @@ cards:
     high documented EAH risk.
   recommendation: Never default to "drink more." Weigh pre/post; if mass is stable or up with low urine
     output, withhold fluid and seek urgent medical evaluation, especially with headache, nausea, or confusion.
-  content_hash: f0e3fd4dd1fc7266ce53a473fbfe0c586a4c37afa5f99e6a7a4972a7e4146d11
+  content_hash: d71d2bd8a5afd81ca10f5ccea4da5ce13e808c1fbac6001c1d04d5b24ac62b3d
 - section: bike-cx-intensity-driven-fueling-not-just-duration-driven
   heading: 'Bike/CX: intensity-driven fueling, not just duration-driven'
   summary: Notes high-intensity intermittent efforts (like a CX race) burn glycogen faster than duration

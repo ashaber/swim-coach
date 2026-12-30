@@ -12,14 +12,10 @@ discipline in `library/00-conventions.md` and `library/reference_list.md`:
 every source carries a ✓/~/⚠ marker. Every source below was located by
 title+author search before being written down.
 
-**Who this is for:** Renee — masters female open-water swimmer, high weekly
-volume (coached pool 3-5×/wk + long open-water swims + dryland strength),
-targeting a 33.3 km single-day swim (Sept 2026). **She raised RED-S
-herself.** She will read this file. She has also reported a "my body is
-done" wall at ~90 min in training — a companion pass covers acute fuelling
-(`08-ultra-feeding.md`); **this file's scope is chronic energy
-availability**, including whether chronic LEA is a plausible *upstream*
-cause of that wall.
+**Who this is for:** masters female open-water swimmers with high weekly volume.
+A companion pass covers acute fuelling (`08-ultra-feeding.md`); **this file's
+scope is chronic energy availability**, including whether chronic LEA is a
+plausible *upstream* cause of a mid-session durability wall.
 
 **Scope boundary, stated once and enforced throughout:** RED-S/REDs
 diagnosis and treatment are **clinical decisions**. This system can flag
@@ -95,7 +91,7 @@ prescribe treatment, and must not reassure anyone out of seeking care.
   glycogen-depletion story. Confidence: medium-high (n=12, 14 days, not
   swimmers, not masters — but it is a controlled crossover in trained
   females, which is rare).
-  **Direct implication for Renee's question:** chronic LEA is a *plausible*
+  **Direct implication for the athlete's question:** chronic LEA is a *plausible*
   upstream contributor to poor session durability, and — importantly —
   a well-executed single-session fuelling fix would NOT be expected to
   resolve it. If better in-session fuelling (the `08-ultra-feeding.md` pass)
@@ -108,7 +104,7 @@ prescribe treatment, and must not reassure anyone out of seeking care.
   over 12 weeks; the ovarian-suppressed group *lost* 9.8% of 400 m swim
   velocity while the normally-cycling group *gained* 8.2%, with biochemical
   evidence of energy conservation (suppressed T3). Confidence: high for
-  population match (swimmers), low-medium for transfer to Renee (n=10,
+  population match (swimmers), low-medium for transfer to the athlete (n=10,
   ages 15-17, pool sprint/middle-distance, and the mechanism runs through
   ovarian suppression, which is not an available signal for a peri-/
   post-menopausal athlete). `[EVIDENCE: swim]` — but read the caveat.
@@ -140,7 +136,7 @@ prescribe treatment, and must not reassure anyone out of seeking care.
   their female athletes flagged "at risk" on LEAF-Q, and **the authors
   themselves warn that peri-menopausal symptoms may have artificially
   inflated those scores**. Confidence: high that this is a real gap; the
-  honest answer for Renee's demographic is "we largely don't know."
+  honest answer for the athlete's demographic is "we largely don't know."
 
 - **Screening tools: useful for ruling OUT, unreliable for ruling IN — and
   the one swim study is the worst case.** `Rogers et al. (2021)`: LEAF-Q has
@@ -386,7 +382,7 @@ prescribe treatment, and must not reassure anyone out of seeking care.
   **Tag:** `[EVIDENCE: swim]`. Confidence: high for the core finding
   (swimming is not osteogenic), low for the "beneficial in later life"
   speculation.
-  **Test:** not falsifiable from Renee's own logs — this is a reason to get a
+  **Test:** not falsifiable from the athlete's own logs — this is a reason to get a
   **baseline DXA**, which is a clinical referral, not a training metric.
 
 - **✓ Gómez-Bruton A., Montero-Marín J., González-Agüero A., Gómez-Cabello A.,
@@ -419,7 +415,7 @@ prescribe treatment, and must not reassure anyone out of seeking care.
   **Tag:** `[ADAPTED: general-endurance]`. Confidence: medium (narrative
   review; the *osteogenic* effect of impact loading is very well established
   independently, the *LEA-countermeasure* application is a hypothesis).
-  **Test:** if impact loading (e.g. brief hop/jump sets) is added to Renee's
+  **Test:** if impact loading (e.g. brief hop/jump sets) is added to the athlete's
   existing dryland strength sessions, it should be checkable that (a) it adds
   negligible session RPE/duration, and (b) it does not aggravate any joint
   complaint in her wellness log. Whether it changes BMD is **only** answerable
@@ -444,7 +440,7 @@ prescribe treatment, and must not reassure anyone out of seeking care.
   sport — note that bone-injury rates in a *swimmer* are not comparable, but
   the *endocrine* signal is). Confidence: medium-high (cross-sectional,
   moderate n, elite).
-  **Sharp caveat for Renee:** the marker this paper says is *most* reliable
+  **Sharp caveat for the athlete:** the marker this paper says is *most* reliable
   (reproductive function) is precisely the marker unavailable to a peri-/
   post-menopausal athlete.
 
@@ -499,7 +495,7 @@ prescribe treatment, and must not reassure anyone out of seeking care.
   reproductive dysfunction, and related to RMR, T3 and cortisol.
   **Tag:** `[ADAPTED: general-endurance]` (elite female endurance athletes,
   not swimmers; cross-sectional re-analysis, n=25). Confidence: medium.
-  **Test:** for Renee, this is checkable in a soft way — on her biggest
+  **Test:** for the athlete, this is checkable in a soft way — on her biggest
   training days, is the bulk of intake arriving *after* the session? A
   pattern of long in-deficit windows (morning practice + delayed first real
   meal) is a flaggable habit even without computing any EA number. This is
@@ -538,7 +534,7 @@ fuelling cannot be read as a restriction cue.
   swimmers, not masters). Confidence: **medium-high** — small (n=12) but a
   controlled crossover, which is exactly what the field is short of, and it
   is in *women*, which most of the field is also short of.
-  **Test (this is the key one for Renee's 90-min wall):** if in-session
+  **Test (this is the key one for the 90-min wall):** if in-session
   fuelling is corrected per `08-ultra-feeding.md` and durability at 90 min
   does **not** improve over ~3-4 weeks, that pattern is more consistent with
   a chronic-EA problem than an acute-fuelling one — and the correct next
@@ -561,7 +557,7 @@ fuelling cannot be read as a restriction cue.
   (swimmers, female) but n=10, adolescents, a pool event, and observational
   (groups were classified, not randomised). **Transfer to a masters
   post-menopausal athlete is weak**, because the exposure variable
-  (ovarian suppression) is not measurable in her.
+  (ovarian suppression) is not measurable in that group.
   **Why cite it anyway:** it is the one piece of evidence that, in swimmers
   specifically, energy-deficiency-associated hormonal suppression tracked
   with *losing* swim speed across a training block while training was
@@ -625,7 +621,7 @@ fuelling cannot be read as a restriction cue.
   BMD** — and both of those women had a history of amenorrhea *and* a LEAF-Q
   score ≥8. 31% of males had low lumbar BMD.
   **The authors' own caveat, and the most important sentence in this
-  dossier for Renee's demographic:** "The population in this study was older
+  dossier for the athlete's demographic:** "The population in this study was older
   than in previous research, and some symptoms associated with LEA may be
   attributable to peri-menopausal changes in females. This could have
   artificially inflated LEAF-Q scores." They further note LEAF-Q was
@@ -633,7 +629,7 @@ fuelling cannot be read as a restriction cue.
   population," and that "LEAF-Q thresholds have not been fully validated and
   may overestimate LEA risk."
   **Tag:** `[ADAPTED: general-endurance]`. Confidence: medium (n=23 women,
-  cross-sectional) — but it is **the closest study found to Renee's age
+  cross-sectional) — but it is **the closest study found to the athlete's age
   band**, and its headline message is a warning about *false positives*, not
   a prevalence estimate to take at face value.
 
@@ -658,7 +654,7 @@ fuelling cannot be read as a restriction cue.
    screening were built. For a post-menopausal athlete it carries **zero**
    information. `Heikura et al. (2018)` concluded reproductive-hormone
    function was the *most reliable* marker available — that marker does not
-   exist for her.
+   exist for that athlete.
 2. **No EA threshold has ever been derived in this population.** The 30
    kcal/kg number comes from young sedentary women (`Loucks & Thuma 2003`).
    Whether a different (higher? lower?) threshold applies to a
@@ -673,9 +669,9 @@ fuelling cannot be read as a restriction cue.
    (`Gómez-Bruton et al. 2013/2018`) + any LEA-driven suppression of bone
    formation are three independent hits to the same tissue. **No study found
    examines this combination.** This is the largest unquantified risk in
-   Renee's whole profile, and it is a **DXA + sports-physician question**,
+   this population's whole profile, and it is a **DXA + sports-physician question**,
    not a training-plan question.
-5. **The two most-cited "consequences" papers exclude her age band
+5. **The two most-cited "consequences" papers exclude the masters age band
    entirely** (`Ackerman et al. 2019`: 15-30y; `Henninger et al. 2024`:
    18-40y).
 
@@ -814,7 +810,7 @@ and clinician-interpreted.**
   exercise (1 h) energy intake was **~41-44% higher after the cold-water
   trial** than the neutral trial.
   **Tag:** `[ADAPTED: general-endurance]`. Confidence: low-medium as applied
-  to Renee (n=11, all male, cycling not swimming, single acute bout, 20 °C is
+  to the athlete (n=11, all male, cycling not swimming, single acute bout, 20 °C is
   warmer than much of the open water she trains in).
   **Practical reading, and it is a kind one:** post-cold-swim ravenousness is
   a normal, documented physiological response. It is not a discipline
@@ -841,7 +837,7 @@ and clinician-interpreted.**
   LEA rate. Combined with `Klein et al. (2023)` in swimmers (43% measured
   below threshold), the fair summary is: **high-volume endurance sport is a
   high-exposure context for under-fuelling.** That is a reason to take the
-  question seriously — it is *not* a reason to assume Renee has RED-S.
+  question seriously — it is *not* a reason to assume the athlete has RED-S.
 
 **Synthesis of the swim-ultra risk profile (Coach judgment, labelled as
 such):** the plausible swim-specific mechanisms are (1) very high exercise
@@ -966,7 +962,7 @@ idiom. **Safety-relevant claims state the referral explicitly.**
 > itself abandoned fixed cut-offs** (`Mountjoy et al. 2023`) in favour of an
 > adaptable-vs-problematic LEA spectrum. **Test:** none — this claim exists
 > to *prevent* a test. If any future engine constant or coach reply quotes
-> "30 kcal/kg" as a threshold Renee should hit, that is a bug.
+> "30 kcal/kg" as a threshold the athlete should hit, that is a bug.
 
 **Claim 3 — Chronic LEA is a plausible upstream cause of durability loss, and
 acute fuelling will not fix it.**
@@ -975,7 +971,7 @@ acute fuelling will not fix it.**
 > blinded crossover, 14 days at 22.3 vs 51.9 kcal/kg FFM/day — 20-min time
 > trial impaired **7.8%**, and the impairment **persisted after 3 days of
 > refuelling**; muscle glycogen and mitochondrial capacity were unchanged.
-> **Test (concrete, against Renee's own data):** after in-session fuelling is
+> **Test (concrete, against the athlete's own data):** after in-session fuelling is
 > corrected per `08-ultra-feeding.md`, track time-to-RPE-inflection on
 > matched long sessions (.fit pace/HR drift + logged RPE) for 3-4 weeks. If
 > durability at ~90 min does **not** improve despite corrected acute fuelling
@@ -1011,7 +1007,7 @@ sport. This is the highest-value swim-specific finding here.**
 > *most* reliable marker available and that dietary/training EA estimates
 > disagreed with it. **For a peri-/post-menopausal athlete that marker
 > carries no information**, and `Gowers et al. (2025)` — the only cohort
-> found in her age band (females 45±13y) — explicitly warn that
+> found in the masters age band (females 45±13y) — explicitly warn that
 > peri-menopausal symptoms may **artificially inflate** LEAF-Q scores.
 > **Practical consequence: this system will not run a LEAF-Q-style score for
 > her and will not treat its absence-of-flag as reassurance.** The honest
@@ -1042,7 +1038,7 @@ system can legitimately notice.**
 > `Fahrenholtz et al. (2018)`: in 25 elite female endurance athletes with
 > **matched 24-hour EA**, those with menstrual dysfunction spent more of the
 > day in deficit — timing, not just the daily total, tracked with
-> dysfunction. **Test:** on Renee's biggest training days (top-decile
+> dysfunction. **Test:** on the athlete's biggest training days (top-decile
 > .fit-derived load), check whether the first substantial intake follows the
 > session by a long gap — e.g. an early pool practice with the first real
 > meal hours later. A recurring long morning-deficit window is a *habit* the
@@ -1072,7 +1068,7 @@ limits).**
 > back on the same timescale** — which is the argument for acting on a
 > suspicion early rather than waiting for a fracture to settle it.
 > **This is a description of what the literature shows, NOT a prescription.**
-> Any actual intake target for Renee is a **registered sports dietitian's**
+> Any actual intake target for the athlete is a **registered sports dietitian's**
 > call, informed by a **sports physician's** assessment.
 
 **Claim 11 — The scope line, stated in the file itself.**
@@ -1085,7 +1081,7 @@ limits).**
 > Equally it must not fear-monger: LEA sits on a spectrum, the literature is
 > actively contested (`Jeukendrup et al. 2024`;
 > `De Souza, Williams, Nattiv et al. 2014`), and a flagged pattern is a
-> reason to ask a doctor, not a verdict. If Renee asks "do I have RED-S?",
+> reason to ask a doctor, not a verdict. If an athlete asks "do I have RED-S?",
 > the correct answer is: *I can't tell you that, and nothing in your logged
 > data can — here is what I do see, and here is who can answer it.*
 
@@ -1100,7 +1096,7 @@ trusts.** (See §5 cross-references; this claim belongs in **both**
 > signals that a training system reads as *improving fitness*. **Coach
 > judgment:** a falling resting HR is **not** self-evidently good news when
 > it arrives alongside falling body mass, declining durability, or rising
-> illness frequency. **Test:** if Renee's Oura RHR trends *down* while her
+> illness frequency. **Test:** if the athlete's Oura RHR trends *down* while her
 > `wellness_composite` and matched-effort pace/RPE trend the *wrong* way,
 > the engine should treat that **divergence** as a flag rather than netting
 > the two signals against each other — and should say so out loud.
@@ -1283,7 +1279,7 @@ Suggested section: a new **"Energy availability & RED-S/REDs"** group
   (**45±13y**) and 32 male endurance athletes; 77% of women flagged on
   LEAF-Q; only 9% had low lumbar BMD. **Authors explicitly warn
   peri-menopausal symptoms may have artificially inflated LEAF-Q scores.**
-  The closest study found to Renee's age band. Confidence: medium.
+  The closest study found to a masters female age band. Confidence: medium.
 - **✓ Fahrenholtz I.L., Sjödin A., Benardot D., Tornberg Å.B., Skouby S.,
   Faber J., Sundgot-Borgen J., Melin A.K. (2018)** — "Within-day energy
   deficiency and reproductive function in female endurance athletes" —
@@ -1382,7 +1378,7 @@ Suggested section: a new **"Energy availability & RED-S/REDs"** group
 ## 7. Gaps — stated bluntly
 
 **The masters / peri-/post-menopausal female athlete is the biggest hole in
-this literature, and Renee is standing in it.**
+this literature, and masters female swimmers are standing in it.**
 
 1. **No validated screening instrument exists for her.** LEAF-Q was built and
    validated around menstrual function in elite, menstruating athletes
@@ -1399,7 +1395,7 @@ this literature, and Renee is standing in it.**
 3. **The canonical red flag is gone.** Amenorrhea — the signal `Heikura et al.
    (2018)` found *most reliable* — is not available. Nothing found in this pass
    proposes a validated substitute warning sign for post-menopausal athletes.
-4. **The two most-cited consequence studies exclude her age band**
+4. **The two most-cited consequence studies exclude the masters age band**
    (`Ackerman et al. 2019`: 15-30y; `Henninger et al. 2024`: 18-40y). The
    swim-specific performance study is in 15-17-year-olds
    (`VanHeest et al. 2014`). The bone meta-analysis is in 18-30-year-olds
@@ -1427,7 +1423,7 @@ this literature, and Renee is standing in it.**
    knowledge — and a coaching system that *diagnosed* from it would be doing
    something the IOC's own clinical tool says only a physician should do.
 
-**Net honest statement for Renee, which the topic file should carry more or
+**Net honest statement for the athlete, which the topic file should carry more or
 less verbatim:** *Chronic low energy availability is a real and plausible
 concern for someone training at your volume in a sport with no bone
 protection. It is also a field with contested science, no validated screening

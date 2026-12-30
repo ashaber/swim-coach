@@ -10,7 +10,7 @@ full citations.
 
 ## The problem this fixes
 
-Confirmed against Renee's real deployed data: she has 63 real logged
+Confirmed against the athlete's real deployed data: she has 63 real logged
 workouts (synced from her watch via intervals.icu), but only 1 carries an
 RPE -- the other 62 are pure device telemetry (HR, pace, no subjective
 survey). The original `session_load` returned `None` for a missing RPE,
@@ -100,7 +100,7 @@ Applied Physiology*, 69(3):1171-1177 -- same TRIMP family, running
 application, same lead author. `[ADAPTED: general-endurance]`. **Confidence:
 medium** (primary formula verified and real; not swim-specific).
 **Test:** if TRIMP-tier loads read as systematically too low/high once
-Renee logs enough dual RPE+HR sessions, revisit.
+the athlete logs enough dual RPE+HR sessions, revisit.
 
 **⚠ Get this right:** several popular training-log sites reproduce this
 with the MALE 0.64 coefficient applied to both sexes and only the exponent
@@ -136,7 +136,7 @@ above true resting HR, so that proxy would inflate the HRR fraction and
 overestimate load, worse in both accuracy and safety than the fallback.
 
 **Sex selection:** `Athlete.sex` selects the coefficient pair. When unset
-(as Renee's currently is) or `"other"`, the engine averages the male and
+(as the athlete's currently is) or `"other"`, the engine averages the male and
 female weighting curves rather than silently assuming one -- a deliberate
 neutral default, not a resolved citation.
 

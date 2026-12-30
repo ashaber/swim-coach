@@ -12,8 +12,7 @@ daily adjustment and a between-events mini-taper — neither implemented
 yet. See `00-conventions.md` for the tagging scheme and `reference_list.md`
 for citations.
 
-**Concrete trigger for this file:** Renee's actual W28/W29 (per
-`athletes/renee/notes/decisions.md`) — a ~5-hour Lucky Peak open-water swim
+**Concrete trigger for this file:** W28/W29 — a ~5-hour Lucky Peak open-water swim
 with kayak support on Thu 7/9, followed by the Bear Lake Monster 10K
 (B-priority, kayak-supported) on Sat 7/18, roughly nine days later — the
 real scenario this file is written against, not a hypothetical.
@@ -47,7 +46,7 @@ backs ~1.0-1.2 g/kg/h carbohydrate in the first 4h post-exercise, with
 intake highest-priority in the first 1-2h. **Test:** on the day after a long
 swim/kayak effort, confirm carbohydrate intake started within ~30-60 min
 rather than delayed, and check whether next-day sRPE for an easy session is
-lower (better) on early-refeed days vs. delayed-refeed days in Renee's own
+lower (better) on early-refeed days vs. delayed-refeed days in the athlete's own
 log history.
 
 **[ADAPTED: running] Confidence: high.** `Kato et al. (2016)` — six
@@ -57,7 +56,7 @@ Recommended (safe) intake of **1.83 g/kg/day**, well above the general
 population's 0.8 g/kg/day RDA. This is a whole-day target, not a
 post-exercise-window dose; no engine constant currently cites a protein
 g/kg figure to check this against. **Test:** compare self-reported recovery/
-soreness on days protein intake sits above vs. below ~1.6 g/kg in Renee's
+soreness on days protein intake sits above vs. below ~1.6 g/kg in the athlete's
 own logs — exploratory, not powered, but checkable.
 
 **[ADAPTED: general-endurance] Confidence: medium-high.** `Koopman et al.
@@ -72,7 +71,7 @@ in the not-yet-authored `08-*` ultra-feeding file; it's included here only
 because it bears on the *recovery* outcome of the same day. **Test:** after
 long (>3h) efforts where the feed included protein alongside carbohydrate,
 compare next-day wellness-composite/soreness recovery against carbohydrate-
-only efforts of similar duration in Renee's own logs — if enough paired
+only efforts of similar duration in the logs — if enough paired
 cases show no difference, drop the co-ingestion emphasis from her
 during-effort fueling.
 
@@ -93,7 +92,7 @@ speed, shooting accuracy, reaction time, and mood.
 — this section documents *why* sleep earns that weight, without adding a
 sleep-duration threshold the engine doesn't model.
 **Test:** in a short-turnaround window, if sleep can be extended toward
-8.5-9.5h/night, check whether Renee's wellness-composite energy/soreness
+8.5-9.5h/night, check whether the athlete's wellness-composite energy/soreness
 sub-scores trend upward relative to her own recent baseline.
 
 ## Modality tier list: comfort vs. performance-recovery
@@ -114,7 +113,7 @@ secondary citation listings, not an individually fetched full-text read).
 **Practical framing, not a rule:** offer CWI/compression as comfort-tier
 recovery support after 7/9, but don't treat either as a substitute for
 sleep or refeeding, and don't expect either to move endurance readiness
-for 7/18. **Test:** if CWI is used, track whether Renee's perceived-
+for 7/18. **Test:** if CWI is used, track whether the athlete's perceived-
 soreness wellness sub-score improves without a corresponding change in
 matched-effort session pace/RPE — if pace/RPE doesn't move with CWI use,
 that's consistent with Moore et al.'s endurance-null finding and supports
@@ -131,7 +130,7 @@ citation in this file for an *already-implemented* engine constant: it
 directly supports treating `wellness_composite` (`WELLNESS_RED_THRESHOLD =
 2.0` over `WELLNESS_WINDOW_DAYS = 7` in `adapt.py`) as a legitimate primary
 signal, not a fallback for when HRV/objective data is unavailable. **Test:**
-on days both exist, check whether Renee's wellness-composite tracks (or
+on days both exist, check whether the athlete's wellness-composite tracks (or
 leads) her Oura HRV/RHR trend; if the composite consistently diverges from
 the objective signals over a training block, stop treating it as the
 primary go/no-go signal and re-weight toward the device data.
@@ -160,7 +159,7 @@ the underlying mechanism (hard day only on stable/rising HRV plausibly
 transfers to an overnight-measuring device), but the specific thresholds
 these three RCTs calibrated — e.g. Kiviniemi's "1 SD below a rolling
 10-day baseline" — were never validated on overnight data and shouldn't be
-imported into an engine rule as-is. **Test:** once Renee's Oura
+imported into an engine rule as-is. **Test:** once the athlete's Oura
 rMSSD accumulates a rolling baseline, check whether a "hard day only if
 last night's rMSSD sits at/above a trailing 7-10-day mean" rule flags the
 same easy/rest days her `wellness_composite` already flags — frequent
@@ -168,7 +167,7 @@ disagreement means the morning-protocol threshold doesn't transfer as-is
 and needs recalibrating from her own overnight baseline, not imported from
 these three studies' numbers directly.
 
-**Athlete context, stated plainly:** Renee's profile (`athletes/renee/
+**Athlete context, stated plainly:** the athlete's profile (`athletes/renee/
 profile.yaml`) lists `hrv_source: Oura ring` — the device exists — but no
 wellness log entry populates the `Wellness` model's optional `hrv` field
 (`engine/swim_coach/models.py`). This section is grounding for a rule not
@@ -251,7 +250,7 @@ recovery-stress state more strongly than acute:chronic workload ratio
 is swim-specific corroboration for a claim `03-periodization.md` sources
 only from the running Garmin-RunSafe cohort — cross-reference that file's
 ACWR-is-a-weak-predictor section rather than duplicating it here. Practical
-takeaway: an individualized sRPE/wellness read on Renee's recovery-stress
+takeaway: an individualized sRPE/wellness read on the athlete's recovery-stress
 state between 7/9 and 7/18 is better-evidenced in swimmers than leaning on
 `adapt.py`'s ACWR red-flag threshold (`LOAD_RATIO_RED_THRESHOLD = 1.4`)
 alone.
@@ -264,20 +263,19 @@ intensity while cutting volume 60-90% and frequency by no more than ~20%,
 with progressive non-linear tapers outperforming step tapers.
 `Wang et al. (2023)`'s 14-study meta-analysis found ≤21-day tapers with
 41-60% volume reduction (intensity/frequency roughly held) generally
-effective, and — the closest finding to Renee's actual situation — **tapers
+effective, and — the closest finding to the athlete's actual situation — **tapers
 of ≤7 days still produced a positive effect**, though the 8-14-day band
 showed the largest gains overall.
 
 Applied to the 7/9-to-7/18 window: this supports treating W29 as a short
 taper-in — volume down, intensity/frequency held close to normal — rather
-than a normal training week, which is exactly what `athletes/renee/notes/
-decisions.md` already records for W29 (~17,500m, a Greece dress rehearsal,
+than a normal training week, as already planned for W29 (~17,500m, a Greece dress rehearsal,
 not an all-out effort). **State the gap honestly:** neither source tested
 a "B-event, then a second hard event ~9 days later" design — both study
 tapering into a single peak event. No direct evidence exists for recovery
 between two ultra-distance open-water swims (or a swim-plus-kayak day and
 a swim) roughly a week apart; this is a coach-judgment gap, not a solved
-problem. **Test:** track whether Renee's post-Bear-Lake perceived freshness
+problem. **Test:** track whether the athlete's post-Bear-Lake perceived freshness
 / RPE-at-pace differs from a matched no-taper week in her history, if one
 exists, as a weak local check on whether this treatment earns its keep for
 her specifically.
@@ -297,7 +295,7 @@ today**
   a mini-taper volume cut — this file documents the evidence base for
   adding one, not an implemented rule.
 - HRV-guided adjustment is fully forward-looking: the device exists in
-  Renee's profile, but no HRV data has been logged yet. That's narrower
+  the athlete's profile, but no HRV data has been logged yet. That's narrower
   than "can the device be trusted" — accuracy evidence exists (see "Oura
   device trust" above, including the alcohol/arrhythmia/illness gap) — the
   gap is that no rolling baseline exists on her own data yet.

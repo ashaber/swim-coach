@@ -9,7 +9,7 @@ cards:
     30 kcal/kg threshold is unsettled.
   recommendation: Never present an EA number or the "30 kcal/kg" figure as a target to the athlete; discuss
     energy-availability concerns qualitatively, not as a computed score.
-  content_hash: c7bbab40a4d4dad6a1877ed929b14f235a203af869230cee21c35fb4ae770458
+  content_hash: 672b3f62dff8c3ece1f9487f7366378bffcf45ca902a8a31dc2545298a08cad2
 - section: chronic-lea-is-a-plausible-upstream-cause-of-the-90-minute-wall-and-acute-fuelling-will-not-fix-it
   heading: Chronic LEA is a plausible upstream cause of the 90-minute wall — and acute fuelling will not
     fix it
@@ -68,4 +68,4 @@ cards:
     screening tool, no EA threshold, no amenorrhea red flag, and no ultra-distance open-water swimming
     LEA evidence at any age.'
   recommendation: none -- background only
-  content_hash: efe24efee46cc8c51ac6d24a4bb0cdf0cf544b464770ac78296465f9e6904026
+  content_hash: b1e7d893339c7457512d64375b0d9ad4fe67532444e0fa3f07d4ff9de50f1c71

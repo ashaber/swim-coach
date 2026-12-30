@@ -11,17 +11,12 @@ discipline in `library/00-conventions.md` and `library/reference_list.md`
 (cite by title + author + year + journal, never by URL/ID; every source
 carries a ✓/~/⚠ marker).
 
-**Immediate trigger:** two questions from the `/coach` feedback queue —
-(1) logged 3×, the hottest unanswered question: a "my body is done" wall at
-~90 min that coincides with the athlete's habitual session length —
-glycogen depletion or a trained duration ceiling, and how does feeding
-interact? (2) post-ultra rehydration protocol, and how to interpret **low
-urine output + persistent thirst despite electrolyte intake** after long
-swims.
+**Questions covered:** (1) a durability wall at ~90 min in training: glycogen
+depletion or a trained duration ceiling, and how does feeding interact?
+(2) post-ultra rehydration, and how to interpret **low urine output +
+persistent thirst despite electrolyte intake** after long swims.
 
-**Athlete context:** masters female, ultra-distance open-water, target
-33.3 km single-day swim, Sept 2026, Greece (warm water). 3–5 coached pool
-sessions/week + open-water sessions.
+**Population:** masters female, ultra-distance open-water, warm water.
 
 **Source count this pass:** 24 ✓ verified · 3 ~ partially verified ·
 1 ⚠ unverifiable (included, flagged). 28 sources total.
@@ -32,7 +27,7 @@ sessions/week + open-water sessions.
 
 ### The 90-minute wall
 
-- **The athlete's framing contains a false premise, and this is the single
+- **The "glycogen wall" framing contains a false premise, and this is the single
   most important finding in the pass.** ~90 minutes at moderate/steady
   intensity is **not** a physiologically plausible *muscle*-glycogen
   depletion point for a trained athlete eating normally. The classic
@@ -61,7 +56,7 @@ sessions/week + open-water sessions.
   2016). In Coggan & Coyle (1987), fatigue coincided with plasma glucose
   falling to 3.1 mmol/L, and was **reversed** by glucose infusion —
   fatigue was a blood-glucose problem. If she trains early-morning fasted
-  (very common for coached pool squads), a 90-min "body is done" wall is
+  (very common for coached pool squads), a 90-min wall is
   far more consistent with hepatic/blood-glucose limitation than with
   muscle-glycogen depletion. Confidence: medium (mechanistically strong,
   but no swim data, and her fasted/fed status is unknown to this dossier —
@@ -135,7 +130,7 @@ sessions/week + open-water sessions.
   presumes a deficit you have actually *measured* by nude body mass.
   Applying "150%" to a deficit you assumed rather than weighed is precisely
   the overdrinking pathway into hyponatremia.
-- **SAFETY — the athlete's reported symptom pattern is an
+- **SAFETY — this symptom pattern is an
   exercise-associated hyponatremia (EAH) pattern until proven otherwise,
   and the intuitive response is the dangerous one.** Low urine output +
   persistent thirst after a long swim, *despite* electrolyte intake, cannot
@@ -674,7 +669,7 @@ new material.)*
   of isotonic or hypotonic fluids is appropriate for the dehydrated athlete,
   whereas such treatment could be **detrimental** for an athlete with EAH."
   **Why it matters:** this is the source that most directly addresses the
-  athlete's reported symptom pattern (low urine output) and the intuitive-
+  symptom pattern in question (low urine output) and the intuitive-
   but-dangerous response.
   **Tag:** medical/safety. Confidence: high.
 
@@ -1110,7 +1105,7 @@ and mark the EAH section as a **safety rail**, not a coaching preference.
 > published swim "sweat rate" figures derived from body mass.
 > `[ADAPTED: general-endurance]` (human immersion physiology)
 > Confidence: high for the diuresis; **the further inference that
-> post-exit vasopressin rebound explains her low urine output is
+> post-exit vasopressin rebound explains low urine output is
 > `Coach judgment:` and low confidence — do not present it as evidence.**
 > Test: have her void immediately before the post-swim weigh-in, so
 > immersion-driven urine loss isn't miscounted as a sweat deficit she then
@@ -1370,7 +1365,7 @@ explicitly in both files:**
 > carbohydrate availability will hit a genuine substrate wall **far earlier
 > than her fitness would predict** — plausibly right around 90 minutes.
 
-**The consequence for the athlete's hottest question is important and both
+**The consequence for the 90-minute question is important and both
 files should state it:** the "trained duration ceiling vs. glycogen
 depletion" framing is a **false dichotomy** if she is chronically
 under-fuelled. Chronic under-fuelling would produce a real early substrate

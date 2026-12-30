@@ -5,7 +5,7 @@
 independently spot-verified); pending human review before treated as
 grounding truth, per `00-conventions.md`.
 
-The athlete raised RED-S herself and will read this file. Covers **chronic**
+Covers **chronic**
 energy availability (EA) — habitual intake vs. expenditure and its
 endocrine/bone/performance consequences — as distinct from
 `08-ultra-feeding.md`, which owns acute in-session grams/hour and mechanics.
@@ -42,7 +42,7 @@ are "debated in females and unknown in males," and **the 2023 IOC consensus
 itself abandoned fixed cut-offs** (`Mountjoy et al. (2023)`) for an
 adaptable-vs-problematic LEA spectrum. **Test:** none — this claim exists to
 *prevent* a test. If any future engine constant or coach reply quotes
-"30 kcal/kg" as a number Renee should hit, that is a bug.
+"30 kcal/kg" as a number the athlete should hit, that is a bug.
 
 **The evidence base is genuinely contested — this must be said plainly, not
 smoothed over.** The Female Athlete Triad expert panel formally rebutted the
@@ -195,7 +195,7 @@ move in a particular direction.
 ## Gaps, stated bluntly
 
 The masters/peri-/post-menopausal female athlete is close to an evidence
-vacuum, and she is standing in it. No validated screening instrument exists
+vacuum. No validated screening instrument exists
 for her demographic. No EA threshold has ever been derived in her
 population — the 30 kcal/kg figure is from 5 days in sedentary young women.
 The canonical red flag (amenorrhea) is unavailable. The two most-cited
