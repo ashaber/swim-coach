@@ -34,8 +34,8 @@ cards:
   content_hash: aba7d39b03070f6b9c2a51d40c3c542c43a477a276ac1d991d64318c0612daeb
 - section: stationary-speed-pause-detection
   heading: Stationary-speed pause detection
-  summary: Documents 0.5 m/s / 30s speed-based stop-detection thresholds, calibrated against real MTB
-    bottle-stop data, scoped to cycling and cross-country ski FIT files (ski checked on two real files); flagged as untested and possibly wrong for open-water
+  summary: Documents 0.5 m/s / 30s stop-detection thresholds, checked on real MTB and skate-ski
+    files, applied only to cycling and cross-country ski; untested and possibly wrong for open-water
     swim GPS drift.
   recommendation: none -- background only
   content_hash: 9cf2898998cf77a071f5b45f312a0dfdb3d41203da0fb76c2542f1ca69f1f105
