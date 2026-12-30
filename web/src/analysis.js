@@ -597,6 +597,65 @@ export function buildMtbDynamics(workout) {
   };
 }
 
+// --- Cross-country ski terrain and efficiency (`analytics.ski`, computed by the engine) -----------
+
+const SKI_TERRAIN_NAMES = { climb: 'Climb', flat: 'Flat', descent: 'Descent' };
+export const SKI_TERRAIN_COLUMNS = ['Terrain', 'Time', 'Distance', 'Speed', 'HR'];
+export const SKI_CLIMB_COLUMNS = ['Start', 'Length', 'Gain', 'Grade', 'Speed', 'HR', 'Vert m/h'];
+
+const skiSpeed = (v) => (num(v) ? `${(v * 3.6).toFixed(1)} km/h` : dash);
+const skiHr = (v) => (num(v) ? String(Math.round(v)) : dash);
+
+/** Flat first (the headline), climb second; descents carry no efficiency. */
+function skiEfficiencyLines(terrain) {
+  if (!terrain.some((t) => num(t.avg_hr))) return ['No heart rate recorded, so there is no efficiency figure.'];
+  return ['flat', 'climb'].map((name) => terrain.find((t) => t.terrain === name)).filter((t) => num(t?.m_per_beat)).map((t) => {
+    const halves = num(t.first_half_m_per_beat) && num(t.second_half_m_per_beat)
+      ? ` (first half ${t.first_half_m_per_beat.toFixed(2)}, second half ${t.second_half_m_per_beat.toFixed(2)})`
+      : '';
+    const vertical = num(t.vertical_m_per_h) ? ` · ${Math.round(t.vertical_m_per_h)} vertical m/h` : '';
+    const grade = num(t.mean_grade_pct) ? ` · mean grade ${t.mean_grade_pct}%` : '';
+    return `${SKI_TERRAIN_NAMES[t.terrain]}: ${t.m_per_beat.toFixed(2)} m per heartbeat${halves}${vertical}${grade}`;
+  });
+}
+
+/** The "Terrain & efficiency" section model, or null when the workout has no `analytics.ski`. */
+export function buildSkiTerrain(workout) {
+  const ski = workout?.analytics?.ski;
+  if (!ski) return null;
+  const terrain = ski.terrain || [];
+  const climbs = ski.climbs || [];
+  return {
+    summary: `Ascent ${Math.round(ski.ascent_m)} m · descent ${Math.round(ski.descent_m)} m · moving ${formatClock(ski.duration_s)}`,
+    terrain: {
+      columns: SKI_TERRAIN_COLUMNS,
+      rows: terrain.map((t) => [
+        SKI_TERRAIN_NAMES[t.terrain] || t.terrain,
+        formatClock(t.duration_s) || dash,
+        formatWorkoutDistance(t.distance_m) || dash,
+        skiSpeed(t.avg_speed_mps),
+        skiHr(t.avg_hr),
+      ]),
+    },
+    efficiency: skiEfficiencyLines(terrain),
+    climbs: climbs.length
+      ? {
+        columns: SKI_CLIMB_COLUMNS,
+        rows: climbs.map((c) => [
+          formatClock(c.start_offset_s) || dash,
+          formatWorkoutDistance(c.distance_m) || dash,
+          `${Math.round(c.gain_m)} m`,
+          `${c.mean_grade_pct}%`,
+          skiSpeed(c.avg_speed_mps),
+          skiHr(c.avg_hr),
+          num(c.vertical_m_per_h) ? String(Math.round(c.vertical_m_per_h)) : dash,
+        ]),
+      }
+      : null,
+    notes: ski.notes || [],
+  };
+}
+
 import { boundsOfPoints, fitBounds, isZoomed, viewBoxAttr } from './mapView.js';
 
 const MAP_WIDTH = 320;

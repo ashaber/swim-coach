@@ -133,3 +133,38 @@ def test_skate_can_be_recorded_in_one_step_when_the_discipline_is_unknown(ski_pa
         select.select_option('skate')
     page.wait_for_function("document.querySelector('select[data-a=\"workout:discipline-select\"]')?.value === 'skate'")
     assert state['kind_posts'] == [{'discipline': 'skate'}]
+
+
+def _split(terrain, **extra):
+    return {'terrain': terrain, 'duration_s': 1500, 'distance_m': 5600, 'avg_speed_mps': 3.7, 'avg_hr': 158,
+            'ascent_m': 90, 'descent_m': 90, **extra}
+
+
+ANALYTICS = {'ski': {
+    'duration_s': 4912, 'distance_m': 17046, 'ascent_m': 259, 'descent_m': 266,
+    'terrain': [
+        _split('climb', m_per_beat=1.058, first_half_m_per_beat=1.088, second_half_m_per_beat=1.016,
+               vertical_m_per_h=311, mean_grade_pct=3.0),
+        _split('flat', m_per_beat=1.4, first_half_m_per_beat=1.36, second_half_m_per_beat=1.422),
+        _split('descent'),
+    ],
+    'climbs': [{'start_offset_s': 4089, 'duration_s': 350, 'distance_m': 1080, 'gain_m': 26.4, 'mean_grade_pct': 2.4,
+                'avg_speed_mps': 3.06, 'avg_hr': 173.9, 'vertical_m_per_h': 272}],
+    'notes': ['Snow and wax change glide: compare the same venue in similar conditions.'],
+}}
+
+
+def test_terrain_section_fits_a_phone_screen(ski_page):
+    page, state, url = ski_page
+    state['workouts'] = [{**SKI, 'analytics': ANALYTICS}]
+    page.goto(url)
+    page.click('[data-a="tab:dashboard"]')
+    page.click('.hist-row')
+    section = page.locator('.ski-terrain')
+    section.wait_for()
+    text = section.inner_text()
+    assert 'Flat: 1.40 m per heartbeat (first half 1.36, second half 1.42)' in text
+    assert section.locator('table').count() == 2
+    assert _no_horizontal_scroll(page)
+    wraps = section.locator('.laps-table-wrap')
+    assert wraps.nth(0).evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'terrain table should not need scrolling'

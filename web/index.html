@@ -1018,6 +1018,10 @@
     table.master-laps-table th:first-child, table.master-laps-table td:first-child { position: sticky; left: 0; background: var(--paper); z-index: 1; }
     table.master-laps-table thead th:first-child { z-index: 2; background: var(--paper-2); }
     table.master-laps-table tbody tr:nth-child(even) td:first-child { background: var(--paper-2); }
+    table.raw-table.ski-table td:last-child, table.raw-table.ski-table th:last-child { white-space: nowrap; text-align: right; min-width: 0; }
+    table.laps-table.ski-table th, table.laps-table.ski-table td { padding: 6px 6px; }
+    .ski-terrain h5 { margin: 14px 0 6px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); }
+    .ski-terrain .sub { font-size: 12px; color: var(--ink-soft); margin: 6px 0; }
     .pauses-list { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-soft); }
     .detail-notes { white-space: pre-wrap; font-size: 14px; margin-top: 4px; color: var(--ink); }
     /* Plan-tab session detail: Main-set block's parsed interval items (see
