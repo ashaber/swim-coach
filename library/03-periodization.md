@@ -76,8 +76,8 @@ conservatism over precision here.
 
 ### Tiered session load: sRPE > HR-based TRIMP > swim pace-IF > duration-only
 
-`session_load` no longer returns `None` for a missing RPE (62 of the athlete's 63
-real logged workouts have no RPE; the old behavior excluded them from every
+`session_load` no longer returns `None` for a missing RPE (in one athlete's
+log, 62 of 63 workouts had no RPE; the old behavior excluded them from every
 load total). It falls through four tiers -- sRPE, HR-TRIMP (Banister), swim
 pace-IF (TSS-family), duration-only -- the last always real. **Full
 writeup + citations: `15-tiered-session-load.md`.**
@@ -239,7 +239,7 @@ sustained load, both real but noisy day-to-day) is well-supported and has
 direct swim-specific corroboration (Kamandulis et al.); the specific
 7-day/28-day window choice is PROVISIONAL, reused for consistency with
 ACWR rather than independently validated for wellness data; and
-device-accuracy caveats for the athlete's specific Oura ring (separate from
+device-accuracy caveats for ring-style HRV devices such as Oura (separate from
 whether RHR/HRV *as constructs* are meaningful) are already covered in
 `10-recovery-hrv.md`'s "Oura device trust" section rather than re-derived
 here. **Test:** once the athlete logs enough `resting_hr`/`hrv` check-ins to

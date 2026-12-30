@@ -6,7 +6,7 @@ cards:
   heading: Recovery windows between hard efforts (5-10 days)
   summary: Notes sleep, nutrition, and periodization are the strongest evidence-backed recovery levers
     (not devices like foam rolling/cryotherapy), and that no engine constant yet models a short B-to-A-event
-    turnaround window like the athlete's 9-day gap.
+    turnaround window such as a 9-day gap.
   recommendation: Prioritize sleep, nutrition, and rest over recovery gadgets between two closely spaced
     hard efforts; treat a short multi-day gap as needing case-by-case judgment, not an automated engine
     rule yet.
@@ -18,7 +18,7 @@ cards:
     balance.
   recommendation: Start refeeding carbs within 30-60 min after long swims, target higher daily protein
     intake, and offer carb+protein feeds during very long combined training days, not just afterward.
-  content_hash: 3510ae154854abc7ccc7f5cbc0689b5fdb164def05697a067f5ea9ac8f190f1a
+  content_hash: 1055d8a733b48dac36b3f4b8d2797a63b28c2292f6c255f9a86a22d801c2651b
 - section: sleep-the-highest-leverage-lever-available-in-a-short-window
   heading: 'Sleep: the highest-leverage lever available in a short window'
   summary: Sleep extension is the most consistently beneficial recovery intervention studied in athletes;
@@ -34,7 +34,7 @@ cards:
   recommendation: Offer cold-water immersion or compression as comfort-tier options if the athlete wants
     them, but don't rely on them to restore endurance readiness — sleep and refueling remain the real
     levers.
-  content_hash: c83133fb57707e893f7dcca4c0a6da3fe46e9bfd458f30189d1c387ab0237773
+  content_hash: 86215d85d9c10db864e3722c75bad44467f5efb7e24f420c05acacebfa9ef2f4
 - section: hrv-and-wellness-guided-load-adjustment
   heading: HRV- and wellness-guided load adjustment
   summary: Subjective wellness self-report tracks recovery state as well as or better than objective measures;
@@ -42,7 +42,7 @@ cards:
     windows or overnight-device data.
   recommendation: Keep the subjective wellness composite as the primary go/no-go signal; once HRV data
     accumulates, layer a stable-or-rising-HRV rule on top rather than replacing wellness_composite.
-  content_hash: e1a24fab4edcdf0c9ba90f9ae91f7098d61afd3aac10ddf5651c8147ca56aaf8
+  content_hash: 6b41a853059b824abf637b00eb6e2353016786626d2b06d28d6d9685a351141e
 - section: oura-device-trust-how-much-to-believe-each-signal
   heading: 'Oura device trust: how much to believe each signal'
   summary: 'Rates Oura signal trustworthiness: resting heart rate highest confidence, multi-night HRV
@@ -58,7 +58,7 @@ cards:
     outperforming group-level thresholds.
   recommendation: Weight individualized sRPE/wellness tracking over the engine's ACWR red-flag threshold
     when judging this athlete's recovery-stress state between closely spaced hard efforts.
-  content_hash: 7f0db494f5175f0cfc72d13574659ca526504e2139a25875755b1cd9ece3466e
+  content_hash: 7d44bbbc017f62fac83c8fecd5d23f5f9a4136859b01638dc8aa2f7e7b4f6a79
 - section: mini-taper-for-a-b-event-1-week-out
   heading: Mini-taper for a B-event ~1 week out
   summary: Taper literature supports cutting volume 41-90% while holding intensity/frequency; even tapers
@@ -66,11 +66,11 @@ cards:
     apart.
   recommendation: Treat the week before a closely spaced second event as a short taper-in — cut volume,
     hold intensity and frequency close to normal — rather than a normal week or a full taper.
-  content_hash: a3920eefc0e80b9b9f5f0f3282ffdea70556b4f061687c50f7dfb59f4882ab38
+  content_hash: eaba9b0401ba784b9fb5cfeee349d71d0eebb235a161a595e742dfe4c0bd623b
 - section: what-s-still-a-gap
   heading: What's still a gap
   summary: States no swim/kayak-specific evidence exists for this exact short-turnaround scenario, no
     engine constant yet implements refeed timing or mini-taper cuts, and HRV-guided adjustment awaits
     a logged rolling baseline.
   recommendation: none -- background only
-  content_hash: 4ead5c75cc60d0796b88a0132a8952ff9c822839ba32e668c8eb8d7ff97b0c84
+  content_hash: 6103894c16febfb52c1ffc7ccdc9dfa330f916afb8f276b6159067765187e218

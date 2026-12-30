@@ -24,7 +24,7 @@ cards:
     values.
   recommendation: Coach applies escalating pace penalties for rougher conditions and recalibrates once
     3+ logged open-water swims let predicted vs. actual pace be compared.
-  content_hash: 32d8d8f50440ccf3560451bf8842d686c11a0f396d10cc268239823b464d7de6
+  content_hash: 21a96c1ec8962ea1806757145ee1a772be8560dc49cafabab2ecaef461f831ce
 - section: cold-water-correction-coldwaterthresholdc-16-0-coldwateradjs-2-0
   heading: 'Cold-water correction: `COLD_WATER_THRESHOLD_C = 16.0`, `COLD_WATER_ADJ_S = 2.0`'
   summary: Below 16.0°C, a flat +2.0s/100m penalty applies for added neuromuscular/thermal cost; the threshold/penalty

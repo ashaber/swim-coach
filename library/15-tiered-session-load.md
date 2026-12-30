@@ -10,11 +10,10 @@ full citations.
 
 ## The problem this fixes
 
-Confirmed against the athlete's real deployed data: she has 63 real logged
-workouts (synced from her watch via intervals.icu), but only 1 carries an
-RPE -- the other 62 are pure device telemetry (HR, pace, no subjective
+Confirmed on one past athlete's data: 63 logged workouts (synced from a watch
+via intervals.icu), of which only 1 carried an RPE -- the other 62 were pure device telemetry (HR, pace, no subjective
 survey). The original `session_load` returned `None` for a missing RPE,
-and `daily_loads` *excluded* that workout entirely -- 62 of her 63 real
+and `daily_loads` *excluded* that workout entirely -- 62 of those 63
 workouts were invisible to every downstream load signal (CTL/ATL/TSB,
 ACWR, monotony).
 
@@ -135,8 +134,7 @@ lowest-ever *in-workout* `avg_hr` -- even an easy recovery swim sits well
 above true resting HR, so that proxy would inflate the HRR fraction and
 overestimate load, worse in both accuracy and safety than the fallback.
 
-**Sex selection:** `Athlete.sex` selects the coefficient pair. When unset
-(as the athlete's currently is) or `"other"`, the engine averages the male and
+**Sex selection:** `Athlete.sex` selects the coefficient pair. When unset or `"other"`, the engine averages the male and
 female weighting curves rather than silently assuming one -- a deliberate
 neutral default, not a resolved citation.
 

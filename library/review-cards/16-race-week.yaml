@@ -5,10 +5,10 @@ cards:
 - section: why-a-dated-checklist-not-per-session-prose
   heading: Why a dated checklist, not per-session prose
   summary: Carb-loading and bodywork windows are pinned to exact calendar dates from the race date, not
-    "this week" generically -- those dates can fall outside the final taper week (confirmed with the athlete's
+    "this week" generically -- those dates can fall outside the final taper week (for example, a Friday
     2026-09-18 race).
   recommendation: none -- background only
-  content_hash: 35b6d0a3f48d28e83c7fdafddda9c65e3204db33acab475c275c82dbd8a644c0
+  content_hash: 086b7b30576716ed96baf43f9b09cd44d046044f8b369a2ba1e3c40f7de579ae
 - section: carbohydrate-loading-carbloadwindowstartdaysout-3
   heading: Carbohydrate loading — `CARB_LOAD_WINDOW_START_DAYS_OUT = 3`
   summary: Evidence supports 10-12 g/kg bodyweight/day of carbohydrate for 36-48h before events over 90
@@ -24,7 +24,7 @@ cards:
     journal-validated figure.
   recommendation: Consider light massage or bodywork starting about 5 days before your race for soreness
     and stress relief -- keep it light/relaxation-focused, not deep or aggressive work.
-  content_hash: 8da5d6371f657615423d362fe4da56db024ebb20ccebe54e52e62cb2c4b71200
+  content_hash: e9772942b26334446e421b88e145e2ab7a8d27f74f6ccc1f8c05773d2231135f
 - section: logistics-checklist-generic-event-data-driven-not-hardcoded-to-one-athlete
   heading: Logistics checklist — generic, event-data-driven (not hardcoded to one athlete)
   summary: A generic logistics checklist (travel/time-zone/water-temp acclimatization, a fueling-plan
@@ -32,7 +32,7 @@ cards:
     to any one athlete, and scheduled early in race week.
   recommendation: Early in race week, confirm travel and water-temperature logistics, rehearse the actual
     in-race fueling plan you've practiced, and confirm any support-crew or kayak arrangements.
-  content_hash: 6f7ca0e56404b76a0d60d722c03a4831d522f1d954a48eb02b4e3b151e94d605
+  content_hash: d4b70cdb938fb2723db96899d84eb5a7464770103aec6e05c088ca8bb1db64b2
 - section: bike-pre-race-primer-bikepreraceprimersession-build-e
   heading: Bike pre-race primer — `_bike_prerace_primer_session` (Build E)
   summary: A standalone, brief high-intensity priming session (three short ramps, ~25-30 min total) is

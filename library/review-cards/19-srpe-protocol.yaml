@@ -5,9 +5,9 @@ cards:
 - section: the-problem-this-fixes
   heading: The problem this fixes
   summary: The old RPE input was an unlabeled 1-10 slider excluding 0 as a response, with no timing guidance;
-    only 1 of the athlete's 63 logged workouts carried an RPE. The engine now accepts 0.
+    only 1 of 63 workouts in one athlete's log carried an RPE. The engine now accepts 0.
   recommendation: none -- background only
-  content_hash: 0017c0cf585138ecabfd09d2077b071651b57446968a97ada29e7a4236a43e81
+  content_hash: cfc18914df502c770c4226c097b24a8b209f62bd82f5d5598e6a33a29c21666e
 - section: the-scale-modified-borg-cr-10-0-10-not-1-10
   heading: 'The scale: modified Borg CR-10, 0-10 (not 1-10)'
   summary: Session-RPE uses Foster's modified Borg CR-10 scale, running 0 ("Rest/Nothing at all") to 10

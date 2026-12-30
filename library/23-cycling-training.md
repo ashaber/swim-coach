@@ -13,8 +13,7 @@ adversarial pass before any engine code was wired to it.
 
 **Guidance-scoping constraint (IDEA 008, hard requirement):** this file
 must only ground answers for an athlete whose own configured sport(s)
-include cycling — never surface cycling content to a swim-only athlete
-(the swim athlete). Enforced structurally, not just by this note: `INDEX.md`'s file
+include cycling — never surface cycling content to a swim-only athlete. Enforced structurally, not just by this note: `INDEX.md`'s file
 metadata tags this file `Sport scope: bike`, and `backend/app/context.py`'s
 library-file router excludes any routed file whose declared sport scope
 doesn't intersect the athlete's own `Athlete.sports` whenever that field is
