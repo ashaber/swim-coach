@@ -554,6 +554,15 @@ describe('renderDashboardTab', () => {
       expect(html).toContain('Choppy back half, felt strong.');
     });
 
+    it('formats markdown in notes', () => {
+      const formatted = { ...RICH_FIT_WORKOUT, notes: '**Main set**\n\n- 10x100\n- 4x200' };
+      const html = renderDashboardTab({
+        ...DASHBOARD_BASE_ARGS, feed: feedOf([formatted]), detailId: 'w-rich',
+      });
+      expect(html).toContain('<strong>Main set</strong>');
+      expect(html).toContain('<li>10x100</li>');
+    });
+
     it('escapes malicious notes content in the detail view', () => {
       const malicious = { ...RICH_FIT_WORKOUT, notes: '<img src=x onerror=alert(1)>' };
       const html = renderDashboardTab({

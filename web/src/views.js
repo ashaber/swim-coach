@@ -3445,7 +3445,7 @@ function renderDetailNotes(notes) {
   return `
     <section class="detail-section">
       <h4>Notes</h4>
-      <p class="detail-notes">${esc(notes)}</p>
+      <div class="detail-notes chat-md">${renderChatMarkdown(notes)}</div>
     </section>`;
 }
 
