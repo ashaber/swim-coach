@@ -31,6 +31,7 @@ from app.context import iso_week_str
 from app.tools import build_tool_handlers
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+FIT_SKI = Path(__file__).resolve().parents[1] / "unit" / "fixtures" / "fit" / "real_xc_ski_flat.fit"
 FIT_MTB = REPO_ROOT / "tests" / "unit" / "fixtures" / "fit" / "real_mtb_race.fit"
 
 pytestmark = pytest.mark.skipif(not FIT_MTB.exists(), reason="no real MTB race .fit fixture")
@@ -207,6 +208,40 @@ def test_reanalyze_on_cross_train_workout_hints_at_pull_activity_stream(athletes
     w = _seed_other_sport(store, "cross_train", series=True)
     res = _handlers(store)["reanalyze_workout"]({"workout_id": str(w.id)})
     assert res["reanalyzed"] is True and "pull_activity_stream" in res["note"]
+
+
+def _seed_ski(store: FileStore, *, series: dict | None = None) -> Workout:
+    draft = parse_fit(FIT_SKI)
+    w = draft.to_workout(athlete_id=store.load_athlete("renee").id)
+    w.analytics = None
+    store.save_workout("renee", w)
+    store.save_series("renee", w.date, w.sport, w.id, draft.series if series is None else series)
+    return w
+
+
+def test_reanalyze_ski_from_the_stored_series(athletes_dir) -> None:
+    store = FileStore(base_dir=athletes_dir)
+    w = _seed_ski(store)
+    res = _handlers(store)["reanalyze_workout"]({"workout_id": str(w.id)})
+    assert res["reanalyzed"] is True and "note" not in res
+    assert [s["terrain"] for s in res["analytics"]["ski"]["terrain"]] == ["climb", "flat", "descent"]
+    assert store.get_workout("renee", w.id).analytics.ski is not None
+
+
+def test_retagging_a_ski_kind_reruns_the_terrain_analysis(athletes_dir) -> None:
+    store = FileStore(base_dir=athletes_dir)
+    w = _seed_ski(store)
+    res = _handlers(store)["set_workout_kind"]({"workout_id": str(w.id), "kind": "race"})
+    assert res["reanalyzed"] is True and "note" not in res
+    saved = store.get_workout("renee", w.id)
+    assert saved.kind_override == "race" and saved.analytics.ski is not None
+
+
+def test_reanalyze_ski_without_altitude_says_how_to_get_it(athletes_dir) -> None:
+    store = FileStore(base_dir=athletes_dir)
+    w = _seed_ski(store, series={"t_s": [0.0, 4.0], "hr": [100, 101]})
+    res = _handlers(store)["reanalyze_workout"]({"workout_id": str(w.id)})
+    assert "no altitude" in res["note"] and "pull_activity_stream" in res["note"]
 
 
 def test_reanalyze_non_bike_without_a_series_keeps_the_no_data_error(athletes_dir) -> None:

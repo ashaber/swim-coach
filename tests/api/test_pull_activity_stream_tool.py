@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -21,6 +21,7 @@ from swim_coach.models import (
     Session,
     WeekPlan,
     Workout,
+    WorkoutChatMessage,
     WorkoutRepeat,
     WorkoutStep,
     WorkoutStructure,
@@ -427,3 +428,54 @@ def test_pull_by_date_list_failure_is_a_clean_error(athletes_dir, wired) -> None
     _FakeIntervalsClient.raise_on_list = True
     res = _handlers(store)["pull_activity_stream"]({"date": PULL_DATE.isoformat()})
     assert "error" in res and "could not list" in res["error"]
+
+
+# --- cross-country ski ----------------------------------------------------------------------
+
+FIT_SKI = REPO_ROOT / "tests" / "unit" / "fixtures" / "fit" / "real_xc_ski_flat.fit"
+
+
+def _seed_old_ski(store: FileStore) -> Workout:
+    """A ski synced before the sport existed: stored as cross_train with athlete-entered extras."""
+    w = _seed_synced_bike(store, sport="cross_train").model_copy(
+        update={"rpe": 6, "notes": "klister day", "planned_session_id": uuid.uuid4(), "kind_override": "workout"}
+    )
+    w.chat_messages = [WorkoutChatMessage(id=uuid.uuid4(), sender_role="athlete", body="hi", created_at=datetime(2026, 7, 15, tzinfo=timezone.utc))]
+    w.chat_ai_muted = True
+    store.save_workout("renee", w)
+    store.save_series("renee", w.date, w.sport, w.id, {"t_s": [0.0, 4.0], "hr": [100, 101]})
+    return w
+
+
+def test_pull_corrects_an_old_row_to_ski_and_refreshes_what_the_file_says(athletes_dir, wired) -> None:
+    store = FileStore(base_dir=athletes_dir)
+    w = _seed_old_ski(store)
+    _FakeIntervalsClient.fit_path = FIT_SKI
+
+    res = _handlers(store)["pull_activity_stream"]({"workout_id": str(w.id)})
+
+    assert (res["sport"], res["sport_corrected"], res["previous_sport"]) == ("xc_ski", True, "cross_train")
+    assert res["analytics"]["ski"]["terrain"][1]["m_per_beat"] > 0
+    draft = parse_fit(FIT_SKI)
+    saved = store.get_workout("renee", w.id)
+    assert (saved.sport, saved.sport_detail, saved.discipline) == ("xc_ski", "cross_country_skiing", None)
+    assert saved.pauses == draft.pauses and saved.laps == draft.laps
+    assert saved.device_dynamics == draft.device_dynamics
+    assert saved.analytics.ski is not None
+    for name in ("rpe", "notes", "planned_session_id", "kind_override", "chat_messages", "chat_ai_muted"):
+        assert getattr(saved, name) == getattr(w, name), name
+    assert "altitude_m" in store.load_series("renee", w.id)  # not the stale cross_train sidecar
+
+
+def test_pull_keeps_the_athletes_ski_discipline(athletes_dir, wired) -> None:
+    store = FileStore(base_dir=athletes_dir)
+    w = _seed_synced_bike(store, sport="xc_ski")
+    w.discipline_override = "classic"
+    store.save_workout("renee", w)
+    _FakeIntervalsClient.fit_path = FIT_SKI
+
+    res = _handlers(store)["pull_activity_stream"]({"workout_id": str(w.id)})
+
+    assert res["sport_corrected"] is False and res["cached"] is True
+    saved = store.get_workout("renee", w.id)
+    assert saved.discipline_override == "classic" and saved.analytics.ski is not None

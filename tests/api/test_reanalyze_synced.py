@@ -175,6 +175,18 @@ def test_reanalyze_athlete_keeps_what_only_the_stored_row_has(athletes_dir: Path
     assert updated.started_at is not None  # file-derived
 
 
+def test_reanalyze_athlete_adds_the_ski_terrain_block(athletes_dir: Path) -> None:
+    store = FileStore(base_dir=athletes_dir)
+    ski = (FIT_MTB_FIXTURE.parent / "real_xc_ski_flat.fit").read_bytes()
+    row = _save_synced_workout(store, "renee", activity_id="i-a", date=date(2026, 12, 27), sport="cross_train")
+    cfg = IntervalsAthleteConfig(slug="renee", intervals_athlete_id="i999", api_key="test-key")
+
+    reanalyze_athlete(cfg, store=store, dry_run=False, client=_make_client(_download_handler({"i-a": ski}, requested=[])))
+
+    updated = next(w for w in store.list_workouts("renee") if w.id == row.id)
+    assert updated.analytics.ski is not None and updated.analytics.cardiac_drift_pct is None
+
+
 def test_dry_run_reports_a_sport_change_even_when_nothing_else_differs(athletes_dir: Path, capsys) -> None:
     store = FileStore(base_dir=athletes_dir)
     ski = (FIT_MTB_FIXTURE.parent / "real_xc_ski_flat.fit").read_bytes()
