@@ -31,18 +31,17 @@ volume/duration number** — purely additive athlete-facing content.
 The two physiologically-timed windows below (carbohydrate loading,
 bodywork) are pinned to specific offsets *before `Event.event_date`*, not
 to "this week" in general. For a race that doesn't fall on a Monday — the
-common case, and Renee's own 2026-09-18 UltraSwim 33.3 is a Friday — those
+common case, for example a Friday race — those
 offsets can land on calendar days *after* the final taper week's own last
 day, in the following week that contains the event itself (which
 `scaffold_macro`/`generate_week` deliberately don't model as a block at all
 — see `plan.py`'s module docstring). A `Session.date` can't represent a day
 outside the `WeekPlan` it belongs to; a `RaceWeekChecklistItem.date`,
-computed straight from `event.event_date`, can. Concretely, for Renee's
-real macro (as of this writing): the final taper week runs 2026-09-07 →
-2026-09-13, but her carb-load date computes to 2026-09-15 — two days
-*after* that week ends — while her bodywork date (2026-09-13) lands exactly
-on the week's last day. Both are real, precisely computed dates, not a
-vague "eat more carbs this week."
+computed straight from `event.event_date`, can. Example: for a
+Friday 2026-09-18 race, the final taper week runs 2026-09-07 → 2026-09-13,
+but the carb-load date computes to 2026-09-15 — two days *after* that week
+ends — while the bodywork date (2026-09-13) lands exactly on the week's last
+day. Both are precisely computed dates, not a vague "eat more carbs this week."
 
 ## Carbohydrate loading — `CARB_LOAD_WINDOW_START_DAYS_OUT = 3`
 
@@ -96,9 +95,9 @@ the perceived-relaxation benefit) — **not independently verified against a
 journal source this session**. `generate_week` picks the window's earlier
 edge (5 days out, matching `CARB_LOAD_WINDOW_START_DAYS_OUT`'s own
 earlier-edge choice above, for the same more-buffer rationale) — for a
-Friday race like Renee's, this happens to coincide with the final taper
+Friday race, this happens to coincide with the final taper
 week's own last (Sunday, recovery-day) session, though that's a consequence
-of her race's specific weekday, not a designed alignment. **Test:** if a
+of the race's weekday, not a designed alignment. **Test:** if a
 future athlete's own feedback (soreness reported the following days,
 wellness-composite dip) suggests this window runs too close to race day for
 her, treat it as this-athlete-specific evidence to push the window earlier,
@@ -113,12 +112,9 @@ generic race-day-logistics prompts derived from the `Event` model's own
 generic fields (travel/time-zone/water-temperature acclimatization, a final
 fueling-plan rehearsal against whatever in-race carbohydrate protocol the
 athlete has actually practiced, on-water support-crew/kayak confirmation).
-They read as directly relevant to Renee's own Greece trip specifically
-because her real `Event` data (open-water, 24°C, no wetsuit, requiring
-travel and kayak support — see `athletes/renee/notes/decisions.md`'s
-2026-07-05 entries and `athletes/renee/plan/weeks/2026-W29.yaml`'s existing
-"kayak support" dress-rehearsal precedent) is what it is, not because any
-athlete-specific noun is hardcoded into the engine. Anchored to the final
+They look specific to one race only because they are filled from that race's
+`Event` data (e.g. open water, 24°C, no wetsuit, travel and kayak support);
+no athlete-specific noun is hardcoded into the engine. Anchored to the final
 taper week's own Monday (`week_start`) rather than a computed date from
 `event.event_date` — deliberately: these have no single
 physiologically-critical day the way carb-load/bodywork above do, so Coach

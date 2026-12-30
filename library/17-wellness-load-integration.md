@@ -58,7 +58,7 @@ the exact morning-orthostatic-protocol caveat `10-recovery-hrv.md` already
 attaches to Kiviniemi/Vesterinen/Javaloyes (`Nuuttila et al. 2024`): none
 of these thresholds have been validated on overnight/ring-style HRV, which
 is what this app's `Wellness.hrv` field would actually receive from an
-Oura ring. **Test:** once Renee's HRV history accumulates, check whether a
+Oura ring. **Test:** once an athlete's HRV history accumulates, check whether a
 "below mean − 0.5 SD of a 7-day rolling average" rule flags meaningfully
 different days than `wellness_baseline_deviation`'s current 28-day-chronic
 design — if they diverge often, the SWC's shorter window may transfer

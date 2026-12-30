@@ -4,11 +4,10 @@
 `library/research-dossiers/2026-07-13-ultra-feeding.md` (sources
 independently spot-verified), per `00-conventions.md`.
 
-Answers the athlete's hottest logged question (asked 3x): a "my body is
-done" wall at ~90 minutes that coincides with her habitual pool-session
-length. Also covers in-swim carbohydrate feeding and post-swim rehydration,
-including an exercise-associated hyponatremia (EAH) safety section — read
-that section before advising anything about her reported low urine output.
+Covers a durability wall at ~90 minutes in training, in-swim carbohydrate
+feeding and post-swim rehydration, including an exercise-associated
+hyponatremia (EAH) safety section — read that section before advising
+anything about low urine output after a long swim.
 See `00-conventions.md` for the tagging scheme and `reference_list.md` for
 citations. Cross-links `13-reds-energy-availability.md` (chronic energy
 availability) and `06-long-swim-progression.md` (duration progression).
@@ -232,7 +231,7 @@ vasopressin and driving diuresis and natriuresis (`Epstein (1992)`).
 Practical consequence: **she urinates during the swim, so post-swim
 body-mass loss overestimates sweat loss** — including in published swim
 "sweat rate" figures derived from body mass. **`Coach judgment:`** the
-further inference that post-exit vasopressin rebound explains her specific
+further inference that post-exit vasopressin rebound explains
 low urine output is speculative and low-confidence — it is not established
 evidence and must not be presented as such. **Test:** have her void
 immediately before the post-swim weigh-in, so immersion-driven urine loss

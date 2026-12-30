@@ -1797,7 +1797,7 @@ def summarize_rollup(
     # `athlete`/`wellness` unlock the HR-TRIMP (tier 2) and swim pace-IF
     # (tier 3) fallbacks for workouts with no logged RPE -- see
     # `load.daily_loads`'s docstring. This is the fix for the confirmed
-    # bug where 62 of Renee's 63 real logged workouts (device telemetry,
+    # bug where 62 of the athlete's 63 real logged workouts (device telemetry,
     # no subjective RPE) were silently excluded from every load signal
     # built on `daily_loads` (CTL/ATL/TSB, ACWR, monotony below).
     loads = daily_loads(workouts, athlete=athlete, wellness=wellness)

@@ -69,7 +69,7 @@ reason).
 
 ## `single_day` format: the escalating ladder
 
-For events like Renee's 33.3km continuous Skopelos swim: the plan's spine is
+For long continuous events (e.g. a 33.3 km single-day swim): the plan's spine is
 a single continuous swim that escalates over the build, peak-ing at
 `SINGLE_DAY_PEAK_SHARE_MAX = 0.70` of `event.distance_m`
 (`SINGLE_DAY_PEAK_SHARE_MIN = 0.60` marks the advisory low end of the

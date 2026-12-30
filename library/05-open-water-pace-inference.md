@@ -80,9 +80,8 @@ claim, not the *magnitude* of any of `zones.py`'s specific second-values.
 (`logs/workouts/*.yaml`, `avg_pace_s_per_100m` populated), compute
 `infer_ow_pace()`'s prediction for each swim from her `css_pace_s_per_100m`
 (`profile.yaml`) plus that day's actual wetsuit/conditions/water-temp
-inputs, and compare against the logged pace. As of this writing she has one
-logged OW swim (2026-07-06, Lucky Peak, 6989m/181min, avg_pace
-155.4s/100m, skins, ~18.3°C water, calm conditions per notes) against a
+inputs, and compare against the logged pace. One past example (not the current
+athlete): a ~7 km swim at 155 s/100m, skins, calm conditions, against a
 predicted ~92s/100m (CSS 90.0 + calm +2.0) — a large gap, but expected with
 n=1: it can't yet distinguish "the correction constants need re-anchoring"
 from "a continuous multi-hour swim simply isn't paced anywhere near CSS."

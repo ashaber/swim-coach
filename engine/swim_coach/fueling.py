@@ -1,6 +1,6 @@
 """Deterministic fueling-plan calculator.
 
-Andrew's own hand-computation of Renee's Skopelos in-swim fueling (duration
+Andrew's own hand-computation of the athlete's Skopelos in-swim fueling (duration
 -> target g/h band -> product concentration -> serving cadence) was redone
 three times in chat and got it wrong twice along the way before landing
 somewhere solid -- exactly the failure mode CLAUDE.md's "never hand-compute

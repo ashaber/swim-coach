@@ -18,8 +18,8 @@ Before this build, the app's only RPE input was a bare `<input type="range"
 min="1" max="10">` with no verbal anchors, no guidance on when to answer it
 relative to the workout, and a 1-10 range that silently excludes "rest,
 nothing at all" as a valid response (a genuinely easy technique or recovery
-session has nowhere to report itself at the bottom of the scale). Of
-Renee's 63+ logged workouts, only 1 carries an RPE at all -- consistent with
+session has nowhere to report itself at the bottom of the scale). In one
+past athlete's log, only 1 of 63 workouts carried an RPE -- consistent with
 a survey instrument that's unclear about what it's even asking. This file
 adopts the actual published session-RPE protocol instead of an ad hoc
 slider, and `engine/swim_coach/models.py`'s `Workout.rpe`/

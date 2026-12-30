@@ -30,7 +30,7 @@ cards:
     major milestones (Santa Barbara Channel Swimming Association guidance), bounded by step/peak caps.
   recommendation: Coach advances the long swim toward a peak of ~70% of event distance in milestone jumps,
     never exceeding the step cap or peak-share ceiling.
-  content_hash: 5689e9aca3a2aee17050aec7d54565a01cde273a5b7adae0f38b3d8479a23cf4
+  content_hash: 2c384a0040b53b7ecb15a05f5495336df7a1bd24eaa8651a72a37c7f86eb06d7
 - section: multidaystage-format-back-to-back-weekend-swims
   heading: '`multi_day_stage` format: back-to-back weekend swims'
   summary: For stage events, weekly long-swim volume splits across Saturday (55%, fresher day) and Sunday,

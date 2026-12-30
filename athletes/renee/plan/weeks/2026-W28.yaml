@@ -58,8 +58,7 @@ sessions:
     anchor: css_pace
   purpose: "Lucky Peak 5-HOUR swim \u2014 fueling & durability rehearsal for Greece"
   structure: "Easy Z2 (~2:00/100m). Feed every 20-30 min, 60-90g carb/hr (2:1 glu:fru).\
-    \ Cap by TIME (5h) not distance. Abort on chest/breathing symptoms, disorientation,\
-    \ or hives (anaphylaxis history) \u2014 carry meds/support."
+    \ Cap by TIME (5h) not distance. Abort on any concerning symptom; carry support."
   status: planned
 - schema_version: 1
   id: 8db1ca00-a722-4c02-832e-cccfccf1ac57
@@ -106,8 +105,7 @@ sessions:
 adaptation_rationale: "Rebuilt around real events. Thursday 7/9 Lucky Peak 5-hour\
   \ swim is THIS week's long swim (~15k, easy Z2 ~2:00/100m) and a fueling/durability\
   \ rehearsal for Greece \u2014 NOT the engine's default Saturday 6.1k. This is a\
-  \ large single-session spike (~90% of a normal week's volume in one swim); given\
-  \ the Feb-2025 injury restart, Dec-2025 illness, and May-2026 anaphylaxis, cap by\
+  \ large single-session spike (~90% of a normal week's volume in one swim); cap by\
   \ TIME not distance, keep pace genuinely easy, fuel 60-90g carb/hr every 20-30 min,\
   \ and abort on any concerning symptom. Fri-Sun weighted to recovery; coached Friday\
   \ pool should be easy or skipped."

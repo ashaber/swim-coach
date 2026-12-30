@@ -16,7 +16,7 @@ cards:
     for morning-orthostatic HRV testing, not overnight/ring-style HRV like this app's Oura data; HRV also
     doesn't reliably decrease with overreaching.
   recommendation: none -- background only
-  content_hash: 6efb5f430cc042823b6c854c6950d5e40885d42150669a194ee972aca490eeab
+  content_hash: 9144f396c79ab4a600b33e8846a12711202ff5c821a78c02ee5293851aeb10e0
 - section: finding-3-what-does-confirmation-vs-contradiction-actually-mean
   heading: Finding 3 — what does confirmation vs. contradiction actually mean?
   summary: '"Uncoupling" between internal and external load signals is itself diagnostic of fatigue; subjective

@@ -1,6 +1,6 @@
 """Event groups: several races on the same or consecutive days planned as ONE target.
 
-Examples: a road stage race (road race + criterium), a cyclocross double header, Renee's multi-day
+Examples: a road stage race (road race + criterium), a cyclocross double header, the athlete's multi-day
 Greece swim. Taper / macro / race-week planning targets the GROUP's peak race (default the
 earliest, coach override via `Event.group_peak`), and the first..last span is race days. Members
 are ordinary `Event`s (each keeps its own date, each tags as a race); the group is derived from

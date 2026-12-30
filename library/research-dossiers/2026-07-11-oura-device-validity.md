@@ -7,8 +7,7 @@
 > and `library/10-recovery-hrv.md` directly, not this dossier.
 
 Research input for a future edit to `library/10-recovery-hrv.md`. Andrew's
-profile lists `hrv_source: Oura ring` (the athlete, referred to as "Renee" in
-the existing library file, wears one). This dossier does NOT edit the repo —
+profile lists `hrv_source: Oura ring` (the athlete wears one). This dossier does NOT edit the repo —
 it is a citation-verified input for a later, human-scheduled library pass.
 
 **Verification legend** (matches `library/reference_list.md`):
@@ -146,7 +145,7 @@ imported into an engine rule as if they were.
   30-minute or full-night windows regardless of age. Applying the
   strictest (80%) data-quality filter rejected **~30–35% of nights**
   outright. **Proposed tag:** device validity, age-stratified, current
-  hardware generation. **Informs:** if Renee's Oura app ever flags a night
+  hardware generation. **Informs:** if the athlete's Oura app ever flags a night
   as low signal quality, that night's number should be discounted rather
   than treated as a real physiological reading; age-related accuracy
   degradation is a real, quantified effect in this literature (relevant if
@@ -187,7 +186,7 @@ imported into an engine rule as if they were.
   (i.e., the ring is much better at confirming "asleep" than "awake").
   **Major caveat: this is the original 2016–17-era ring**, not current
   Gen3/Gen4 hardware or algorithms — findings on stage-by-stage accuracy
-  should not be assumed to transfer unchanged to whatever generation Renee
+  should not be assumed to transfer unchanged to whatever generation the athlete
   actually wears. **Proposed tag:** device validity, sleep-staging,
   superseded hardware generation.
 
@@ -209,7 +208,7 @@ imported into an engine rule as if they were.
   + current algorithm (OSSA 2.0), multi-night ambulatory (not single-
   lab-night) PSG, larger and more age-diverse sample (96 adults, ages
   20–70). **Proposed tag:** device validity, sleep-staging, current
-  generation — the more relevant citation for Renee's actual device, but
+  generation — the more relevant citation for the athlete's actual device, but
   flag that I could not verify its numbers first-hand; a future pass
   should try to obtain the full text before citing specific figures.
 
@@ -428,7 +427,7 @@ file's HRV-guided-training citations transfer cleanly to an Oura user.
 
 Read (read-only) before this pass: the file currently has one HRV-guided-
 load section ("HRV- and wellness-guided load adjustment," lines ~125–160)
-that already candidly states the Oura device exists in Renee's profile but
+that already candidly states the Oura device exists in the athlete's profile but
 no HRV data is logged yet, and already flags — as a general concern, not
 yet citation-backed — that Kiviniemi/Vesterinen/Javaloyes are multi-week
 studies in a different population, not validated for the athlete's actual
@@ -474,7 +473,7 @@ protocol (morning vs. overnight) or device accuracy at all.
    transfers to an overnight-measuring device like Oura, but the specific
    thresholds calibrated in these studies (e.g., Kiviniemi's '1 SD below a
    10-day rolling baseline') have not been shown to hold for nightly Oura
-   data — any engine threshold should be derived from Renee's own overnight
+   data — any engine threshold should be derived from the athlete's own overnight
    baseline once data exists, not imported from these numbers directly."
 
 3. **Leave the "what's still a gap" closing section's HRV bullet

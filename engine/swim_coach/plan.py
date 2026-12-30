@@ -1959,7 +1959,7 @@ BODYWORK_WINDOW_DAYS_OUT = 5
 # `CARB_LOAD_WINDOW_START_DAYS_OUT` picks its own early edge: more buffer
 # before race day, and (not by design, just this athlete's specific
 # event's weekday) it happens to land on the final taper week's own last
-# (Sunday, recovery-day) session for Renee's actual Friday-race calendar --
+# (Sunday, recovery-day) session for the athlete's actual Friday-race calendar --
 # see `test_plan.py`'s race-week tests for the exact date math.
 
 RACE_WEEK_LOGISTICS_LABELS: tuple[str, ...] = (
@@ -1976,9 +1976,9 @@ RACE_WEEK_LOGISTICS_LABELS: tuple[str, ...] = (
 # GENERIC race-day-logistics prompts (any open-water athlete travelling to a
 # venue, rehearsing a fueling plan, or needing on-water support benefits
 # from checking all three), not hardcoded to any one athlete's race. They
-# read as directly relevant to Renee's own Greece trip specifically because
+# read as directly relevant to the athlete's own Greece trip specifically because
 # her real `Event` data (open-water, travel required, kayak-supported) is
-# what it is -- see `athletes/renee/notes/decisions.md`'s 2026-07-05 entries
+# what it is -- see the athlete's decision log's 2026-07-05 entries
 # and `athletes/renee/plan/weeks/2026-W29.yaml`'s existing "kayak support"
 # dress-rehearsal language for the precedent this generalizes from -- not
 # because Greece, kayaks, or any other athlete-specific noun is named here.
