@@ -118,3 +118,18 @@ def test_discipline_select_switches_to_classic(ski_page):
     page.wait_for_selector('.detail-header h3:has-text("Classic ski")')
     assert state['kind_posts'] == [{'discipline': 'classic'}]
     assert _no_horizontal_scroll(page)
+
+
+def test_skate_can_be_recorded_in_one_step_when_the_discipline_is_unknown(ski_page):
+    page, state, url = ski_page
+    state['workouts'] = [SKI]
+    page.goto(url)
+    page.click('[data-a="tab:dashboard"]')
+    page.click('.hist-row')
+    select = page.locator('select[data-a="workout:discipline-select"]')
+    select.wait_for()
+    assert select.input_value() == ''
+    with page.expect_response(lambda r: r.request.method == 'POST' and '/kind' in r.url):
+        select.select_option('skate')
+    page.wait_for_function("document.querySelector('select[data-a=\"workout:discipline-select\"]')?.value === 'skate'")
+    assert state['kind_posts'] == [{'discipline': 'skate'}]

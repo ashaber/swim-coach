@@ -61,6 +61,11 @@ describe('xc_ski', () => {
     expect(html).toContain('data-a="workout:discipline-select"');
     expect(html).toContain('<option value="classic" selected>');
     expect(html).toContain('Classic ski');
+    const unknown = renderWorkoutDetail({ ...SKI, discipline_override: null }, { online: true, chat: null, editable: true });
+    const select = unknown.match(/<select[^>]*workout:discipline-select[\s\S]*?<\/select>/)[0];
+    expect(select).toContain('<option value="" selected>Not set</option>');
+    expect(select).toContain('<option value="skate">');
+    expect(unknown).toContain('Skate ski');
     const bike = renderWorkoutDetail({ ...SKI, sport: 'bike', discipline_override: null }, { online: true, chat: null, editable: true });
     expect(bike).not.toContain('workout:discipline-select');
     const readOnly = renderWorkoutDetail(SKI, { online: true, chat: null, editable: false });

@@ -112,7 +112,7 @@ export const SPORTS = {
   xc_ski: {
     // Neutral: a planned session has no discipline. `workouts.workoutLabel` names a logged workout
     // from `disciplines` (the engine's `DISCIPLINES`: `name` in the select, `label` on its own).
-    // The first entry is shown when the discipline is unknown; it is never stored as if it were known.
+    // The first entry names a workout whose discipline is unknown; the select then says "Not set".
     label: 'Cross-country ski',
     category: 'xc_ski',
     hasPlannedDistance: false,

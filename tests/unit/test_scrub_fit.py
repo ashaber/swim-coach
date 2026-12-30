@@ -35,16 +35,20 @@ def _present(value: object) -> bool:
 
 
 def _private(frames: list[tuple[str, dict]]) -> set[str]:
-    found = set()
-    for message, values in frames:
-        for name in values:
-            free = name in ("name", "sport_profile_name", "total_calories")
-            unnamed = name.startswith("unknown") and not name.endswith("_253")
-            if "position" in name or "serial" in name or unnamed or free:
-                found.add(f"{message}.{name}")
-            elif message in ("user_profile", "device_info", "time_in_zone") and name != "timestamp":
-                found.add(f"{message}.{name}")
-    return found
+    """Every present value that is neither a timestamp nor on the scrubber's allowlist."""
+    return {
+        f"{message}.{name}"
+        for message, values in frames
+        for name in values
+        if name not in ("timestamp", "unknown_253") and name not in scrub_fit.KEEP_FIELDS.get(message, frozenset())
+    }
+
+
+def test_the_allowlist_never_admits_location_identity_or_body_data():
+    assert not {"user_profile", "device_info", "time_in_zone", "zones_target"} & set(scrub_fit.KEEP_FIELDS)
+    private = ("position", "lat", "long", "serial", "name", "weight", "height", "calories", "product", "zone")
+    kept = {f"{message}.{name}" for message, names in scrub_fit.KEEP_FIELDS.items() for name in names}
+    assert {k for k in kept if set(k.split(".")[1].split("_")) & set(private)} == set()
 
 
 @pytest.mark.parametrize("name", SKI_FIXTURES)

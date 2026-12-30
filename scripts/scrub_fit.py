@@ -4,8 +4,8 @@ Works in place on the file's own bytes (same frames, same sizes; only values cha
 is still the device's file, not a synthetic one. It is an ALLOWLIST: only the fields in `KEEP_FIELDS`
 survive, plus every timestamp. Everything else -- GPS positions, bounding boxes, the user profile
 (weight, height, sleep times), profile names, calories, HR zones, serial numbers, device info,
-developer fields and any field the FIT profile does not name -- is overwritten with that type's FIT "invalid" value,
-which every reader treats as absent. The file CRC is then recomputed.
+developer fields and any field the FIT profile does not name -- is overwritten with that type's FIT
+"invalid" value, which every reader treats as absent. The file CRC is then recomputed.
 
     python scripts/scrub_fit.py raw.fit tests/unit/fixtures/fit/real_x.fit
 """

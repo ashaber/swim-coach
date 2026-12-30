@@ -114,6 +114,11 @@ def test_kind_and_discipline_can_be_set_together(client) -> None:
     assert (body["kind_override"], body["discipline_override"]) == ("race", "classic")
 
 
+def test_the_coach_is_told_never_to_infer_the_discipline() -> None:
+    (tool,) = [t for t in tools.TOOLS_SCHEMA if t["name"] == "set_workout_kind"]
+    assert "never infer" in tool["description"]
+
+
 def test_discipline_is_refused_for_other_sports_and_bad_values(client) -> None:
     bike = _confirm(client, sport="bike")["id"]
     response = _kind(client, bike, {"kind": "race", "discipline": "classic"})

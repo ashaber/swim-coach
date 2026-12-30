@@ -1684,7 +1684,8 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "Retag a LOGGED workout's kind when the automatic one is wrong: workout (has a structured "
             "prescription, scored), race (an event), free_ride (no structure, even if scheduled), opener "
             "(day before a race, never scored), warmup (race-day warm-up, never scored). Saves the override and re-runs its analysis. "
-            "discipline labels which form of the sport it was, for sports that have them (xc_ski: skate or classic)."
+            "discipline labels which form of the sport it was, for sports that have them (xc_ski: skate or classic): "
+            "set it only when the athlete or coach said which, never infer it."
         ),
         "input_schema": {
             "type": "object",

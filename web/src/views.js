@@ -40,7 +40,7 @@ import { buildCourseSectors, buildRaceEfficiency, buildFreeRide, powerCurveView,
 import { visibleThreadMessages, COACH_ONLY, COACH_ONLY_LABEL } from './threadVisibility.js';
 import { sportHasPlannedDistance, sportCanPushToGarmin, sportUsesPace, sportDisciplines } from './sports.js';
 import {
-  sportLabel, workoutLabel, shownDiscipline, sourceBadge, formatWorkoutDistance, formatAnalyticsLine,
+  sportLabel, workoutLabel, knownDiscipline, sourceBadge, formatWorkoutDistance, formatAnalyticsLine,
   formatDrift, formatSplit, formatPauses, formatSwolf, formatMovingVsElapsed,
   formatOffset, formatClock, formatLengthsSummary, formatSyncResult,
   formatWorkoutChatLabel, HISTORY_DISPLAY_CAP, formatPower,
@@ -3180,10 +3180,11 @@ function renderKindRow(workout, editable, kindEdit) {
         ${KIND_OPTIONS.map(([k, name]) => `<option value="${esc(k)}" ${k === kind ? 'selected' : ''}>${esc(name)}</option>`).join('')}
       </select>` : '';
   const disciplines = sportDisciplines(workout.sport);
-  const shown = shownDiscipline(workout);
+  const known = knownDiscipline(workout);
   const disciplineControl = editable && disciplines.length > 0 ? `
       <select class="kind-select" data-a="workout:discipline-select" aria-label="Discipline" ${busy ? 'disabled' : ''}>
-        ${disciplines.map((d) => `<option value="${esc(d.value)}"${d === shown ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}
+        ${known ? '' : '<option value="" selected>Not set</option>'}
+        ${disciplines.map((d) => `<option value="${esc(d.value)}"${d === known ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}
       </select>` : '';
   return `
     <div class="kind-row">

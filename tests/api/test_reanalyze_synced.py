@@ -158,6 +158,24 @@ def test_reanalyze_athlete_updates_the_device_discipline_and_keeps_the_choice(at
     assert (after[old_row.id].sport, after[old_row.id].discipline) == ("xc_ski", None)
 
 
+def test_dry_run_reports_a_sport_change_even_when_nothing_else_differs(athletes_dir: Path, capsys) -> None:
+    store = FileStore(base_dir=athletes_dir)
+    ski = (FIT_MTB_FIXTURE.parent / "real_xc_ski_flat.fit").read_bytes()
+    cfg = IntervalsAthleteConfig(slug="renee", intervals_athlete_id="i999", api_key="test-key")
+    row = _save_synced_workout(store, "renee", activity_id="i-a", date=date(2026, 12, 27), sport="xc_ski")
+    client = _make_client(_download_handler({"i-a": ski}, requested=[]))
+    reanalyze_athlete(cfg, store=store, dry_run=False, client=client)
+    refreshed = next(w for w in store.list_workouts("renee") if w.id == row.id)
+    assert reanalyze_athlete(cfg, store=store, dry_run=True, client=client)["unchanged"] == 1
+
+    refreshed.sport = "cross_train"
+    capsys.readouterr()
+    store.list_workouts = lambda slug: [refreshed]
+    assert reanalyze_athlete(cfg, store=store, dry_run=True, client=client)["changed"] == 1
+    out = capsys.readouterr().out
+    assert '"sport_before": "cross_train"' in out and '"sport_after": "xc_ski"' in out
+
+
 def test_reanalyze_athlete_external_id_filter_touches_only_that_workout(athletes_dir: Path) -> None:
     store = FileStore(base_dir=athletes_dir)
     _save_synced_workout(store, "renee", activity_id="i-other", date=date(2026, 5, 1), distance_m=1, duration_min=1.0)

@@ -72,19 +72,19 @@ export function sportLabel(sport, sportDetail) {
   return base;
 }
 
-/** The discipline to show for a logged workout (or upload draft), as a `sportDisciplines` entry:
- * the athlete's choice, else the device's value, else the sport's first one. null for a sport
- * without disciplines. */
-export function shownDiscipline(workout) {
-  const options = sportDisciplines(workout.sport);
+/** The known discipline of a logged workout (or upload draft), as a `sportDisciplines` entry: the
+ * athlete's choice, else the device's value. null when neither says. */
+export function knownDiscipline(workout) {
   const value = workout.discipline_override || workout.discipline;
-  return options.find((d) => d.value === value) || options[0] || null;
+  return sportDisciplines(workout.sport).find((d) => d.value === value) || null;
 }
 
-/** Label for a logged workout: its discipline ("Classic ski") where the sport has them, else
- * `sportLabel`. */
+/** Label for a logged workout: its discipline ("Classic ski"), the sport's first discipline when it
+ * is unknown (wording only -- controls use `knownDiscipline`), or `sportLabel` for a sport without
+ * disciplines. */
 export function workoutLabel(workout) {
-  return shownDiscipline(workout)?.label || sportLabel(workout.sport, workout.sport_detail);
+  const discipline = knownDiscipline(workout) || sportDisciplines(workout.sport)[0];
+  return discipline?.label || sportLabel(workout.sport, workout.sport_detail);
 }
 
 /** null for manual entries (no badge needed) -- a short label for anything
