@@ -48,6 +48,22 @@ jobs:
           API_TOKEN: ci-placeholder-token-not-real
           GOOGLE_CLIENT_ID: ci-placeholder-client-id.apps.googleusercontent.com
 
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install research package (with dev extras)
+        run: pip install -e "research/[dev]"
+
+      - name: Run research tests (no network, no API calls)
+        run: pytest tests/research -v
+
   db:
     runs-on: ubuntu-latest
     services:
