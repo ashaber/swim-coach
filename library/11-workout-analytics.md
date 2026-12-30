@@ -93,8 +93,8 @@ slow technical riding misread as stops, not real ones -- so 30s is the
 floor this project uses.
 
 **Scoping caution, not a general-purpose stop detector:** the detector is
-only run for FIT sessions whose raw `sport` is `"cycling"` (see
-`parse_files._is_cycling_sport`), not for every sport a `.fit` file might
+run for FIT sessions whose raw `sport` is `"cycling"` (see
+`parse_files._is_cycling_sport`) or cross-country skiing (below), not for every sport a `.fit` file might
 carry. This was a real finding, not a hypothetical: running the same 0.5
 m/s / 30s thresholds against a real ~5-hour kayak trip (also auto-pause-off,
 also carrying a full speed series) produced roughly 50 false-positive
@@ -107,6 +107,12 @@ threshold there would mislead the athlete/coach about how much of a session
 was actually a stop. Extending this detector to another sport family needs
 its own calibration pass against real data for that sport first, not a
 blind widening of `_is_cycling_sport`.
+
+**Cross-country skiing is also covered** (`parse_files._is_xc_ski_sport`),
+on the same kind of check against real data: in two real skate-ski files
+(auto-pause off) speed is bimodal, with about 13 minutes per file below
+0.25 m/s and almost nothing from 0.25 to 1.5 m/s. The 0.5 m/s / 30s
+thresholds therefore separate stops from skiing on those files.
 
 **GPS-drift caution for open water (untested, flagged explicitly):** this
 detector has never been run against a real open-water swim `.fit` file with
