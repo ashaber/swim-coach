@@ -6,7 +6,7 @@
 import {
   formatDuration, formatPace, formatShortDate, parseIsoDate,
 } from './plan.js';
-import { SPORTS, sportHasDetail } from './sports.js';
+import { SPORTS, sportHasDetail, sportDisciplines } from './sports.js';
 
 /** How many most-recent workouts the Log tab's history section shows. */
 export const HISTORY_DISPLAY_CAP = 20;
@@ -48,8 +48,6 @@ const SPORT_DETAIL_PRETTY = {
   cycling: 'Bike', // generic cycling, no useful sub-detail
 };
 
-const SKI_LABELS = { skate: 'Skate ski', classic: 'Classic ski' };
-
 function prettySportDetail(sportDetail) {
   const lastSegment = sportDetail.split('/').pop();
   if (SPORT_DETAIL_PRETTY[lastSegment]) return SPORT_DETAIL_PRETTY[lastSegment];
@@ -65,15 +63,28 @@ function prettySportDetail(sportDetail) {
  * "Bike · MTB"). Every other sport, and a detail-eligible workout with no
  * detail, renders exactly as before. Base label comes from src/sports.js --
  * the one source of truth -- with the same raw-value fallback this
- * function always had for a genuinely unrecognized sport. `skiTechnique`
- * names a logged xc_ski workout "Skate ski" / "Classic ski". */
-export function sportLabel(sport, sportDetail, skiTechnique) {
-  if (sport === 'xc_ski' && SKI_LABELS[skiTechnique]) return SKI_LABELS[skiTechnique];
+ * function always had for a genuinely unrecognized sport. */
+export function sportLabel(sport, sportDetail) {
   const base = SPORTS[sport]?.label || sport;
   if (sportHasDetail(sport) && sportDetail) {
     return `${base} · ${prettySportDetail(sportDetail)}`;
   }
   return base;
+}
+
+/** The discipline to show for a logged workout (or upload draft), as a `sportDisciplines` entry:
+ * the athlete's choice, else the device's value, else the sport's first one. null for a sport
+ * without disciplines. */
+export function shownDiscipline(workout) {
+  const options = sportDisciplines(workout.sport);
+  const value = workout.discipline_override || workout.discipline;
+  return options.find((d) => d.value === value) || options[0] || null;
+}
+
+/** Label for a logged workout: its discipline ("Classic ski") where the sport has them, else
+ * `sportLabel`. */
+export function workoutLabel(workout) {
+  return shownDiscipline(workout)?.label || sportLabel(workout.sport, workout.sport_detail);
 }
 
 /** null for manual entries (no badge needed) -- a short label for anything
@@ -237,5 +248,5 @@ export function formatSyncResult({ saved, failed }) {
  * the label always names the workout the way the list did. */
 export function formatWorkoutChatLabel(workout) {
   const date = formatShortDate(parseIsoDate(workout.date.slice(0, 10)));
-  return `About: ${date} ${sportLabel(workout.sport, workout.sport_detail, workout.ski_technique)}`;
+  return `About: ${date} ${workoutLabel(workout)}`;
 }

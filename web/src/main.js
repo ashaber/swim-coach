@@ -2397,21 +2397,21 @@ function handleCloseHistoryDetail() {
 
 /** Retags the open workout's kind via POST /api/workouts/{id}/kind (override + re-analysis on
  * the backend), then swaps the returned workout into the cached history so the detail shows the
- * new kind, starts and (for a race) the pacing panel without a refetch. Also saves a ski
- * workout's `skiTechnique`. */
-async function handleSetWorkoutKind({ kind, skiTechnique }) {
+ * new kind, starts and (for a race) the pacing panel without a refetch. Also saves a
+ * workout's `discipline`. */
+async function handleSetWorkoutKind({ kind, discipline }) {
   const settings = state.settingsForm;
   const workoutId = state.workoutDetailId;
-  if (!workoutId || !(kind || skiTechnique) || !isConfigured(settings, state.identity)) return;
+  if (!workoutId || !(kind || discipline) || !isConfigured(settings, state.identity)) return;
   if (state.workoutKindEdit?.status === 'submitting') return;
-  state.workoutKindEdit = { status: 'submitting', error: null, techniqueOnly: !kind };
+  state.workoutKindEdit = { status: 'submitting', error: null, disciplineOnly: !kind };
   render();
   const result = await postWorkoutKind({
-    baseUrl: settings.baseUrl, token: settings.token, athlete: athleteSlug(), workoutId, kind, skiTechnique,
+    baseUrl: settings.baseUrl, token: settings.token, athlete: athleteSlug(), workoutId, kind, discipline,
   });
   if (handleUnauthorized(result)) return;
   if (result.ok) {
-    log.info('workout.kind_set', { athlete: athleteSlug(), workout_id: workoutId, kind, ski_technique: skiTechnique });
+    log.info('workout.kind_set', { athlete: athleteSlug(), workout_id: workoutId, kind, discipline });
     state.workoutKindEdit = null;
     state.workoutHistory = {
       ...state.workoutHistory,
@@ -4889,8 +4889,8 @@ function onAppChange(e) {
     handleLogFileSelected(e.target.files?.[0]);
   } else if (e.target.matches('[data-a="workout:kind-select"]')) {
     handleSetWorkoutKind({ kind: e.target.value });
-  } else if (e.target.matches('[data-a="workout:technique-select"]')) {
-    handleSetWorkoutKind({ skiTechnique: e.target.value });
+  } else if (e.target.matches('[data-a="workout:discipline-select"]')) {
+    handleSetWorkoutKind({ discipline: e.target.value });
   } else if (e.target.matches('[data-form="raceday"][data-field="start_time"]')) {
     handleRaceDayStartTime(e.target.value);
   } else if (e.target.matches('[data-form="raceday-tl"]')) {

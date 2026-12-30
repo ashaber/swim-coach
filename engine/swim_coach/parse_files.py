@@ -27,10 +27,10 @@ from pydantic import BaseModel, Field
 from swim_coach.analytics import GAP_THRESHOLD_S
 from swim_coach.analytics import stationary_pauses as _stationary_pauses
 from swim_coach.models import (
+    DISCIPLINES,
     DeviceDynamics,
     JumpRecord,
     SessionKind,
-    SkiTechnique,
     Sport,
     Workout,
     WorkoutAnalytics,
@@ -98,8 +98,8 @@ class WorkoutDraft(BaseModel):
     # swim_coach.models. Set by parse_fit only (tcx/csv carry no sub-sport
     # detail); always None for swim_pool/swim_ow.
     sport_detail: str | None = None
-    # Mirrors Workout.ski_technique (parse_fit; None for every other sport).
-    ski_technique: SkiTechnique | None = None
+    # Mirrors Workout.discipline: only what the device reported (None when it did not say).
+    discipline: str | None = None
     # Mirrors Workout.started_at -- see that field's docstring in
     # swim_coach.models. Set by parse_fit only, from the FIT session
     # frame's own start_time when it's a real datetime (see parse_fit
@@ -139,7 +139,7 @@ class WorkoutDraft(BaseModel):
             pauses=self.pauses,
             analytics=self.analytics,
             sport_detail=self.sport_detail,
-            ski_technique=self.ski_technique,
+            discipline=self.discipline,
             started_at=self.started_at,
             kind=self.kind,
             device_dynamics=self.device_dynamics,
@@ -491,7 +491,7 @@ def _fit_sport(session_sport: object | None, session_sub_sport: object | None, w
         way, from the same raw fields, regardless of which `Sport` bucket
         the activity resolves into.
       - session.sport=="cross_country_skiing" maps to "xc_ski"; skate vs
-        classic is `ski_technique_for`'s call.
+        classic is `ski_discipline_for`'s call.
     All of these count toward load, never swim volume, exactly like
     cross_train does; a kayak/walk/hike/run file still falls through to
     cross_train below.
@@ -754,9 +754,10 @@ def _is_xc_ski_sport(session_sport: object | None) -> bool:
     return session_sport is not None and str(session_sport).strip().lower() == "cross_country_skiing"
 
 
-def ski_technique_for(session_sub_sport: object | None) -> SkiTechnique:
-    """Classic only when the device says so; skate otherwise (including "generic" and none)."""
-    return "classic" if "classic" in str(session_sub_sport or "").lower() else "skate"
+def ski_discipline_for(session_sub_sport: object | None) -> str | None:
+    """The `DISCIPLINES["xc_ski"]` value the device named; None for "generic" or no sub-sport."""
+    sub_sport = str(session_sub_sport or "").lower()
+    return next((name for name in DISCIPLINES["xc_ski"] if name in sub_sport), None)
 
 
 _SEMICIRCLE_TO_DEG = 180.0 / (2**31)
@@ -1416,7 +1417,7 @@ def parse_fit(path: str | Path) -> WorkoutDraft:
         series=series,
         elapsed_min=session_elapsed_s / 60 if session_elapsed_s is not None else None,
         sport_detail=detail,
-        ski_technique=ski_technique_for(session_sub_sport) if is_ski else None,
+        discipline=ski_discipline_for(session_sub_sport) if is_ski else None,
         started_at=started_at,
         device_dynamics=_device_dynamics(session_dynamics, jumps_raw, t0),
     )

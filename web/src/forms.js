@@ -4,6 +4,8 @@
 // engine/swim_coach/models.py's Workout/Wellness). Kept pure and DOM-free so
 // they're cheaply unit-testable without a jsdom environment.
 
+import { sportDisciplines } from './sports.js';
+
 function toNumberOrZero(value) {
   const n = Number(value);
   return Number.isFinite(n) && value !== '' && value !== null && value !== undefined ? n : 0;
@@ -54,7 +56,7 @@ export function serializeWorkoutForm(form) {
   DRAFT_ENRICHMENT_FIELDS.forEach((field) => {
     if (form[field] !== undefined) payload[field] = form[field];
   });
-  if (payload.sport === 'xc_ski') payload.ski_technique = form.ski_technique || 'skate';
+  if (sportDisciplines(payload.sport).some((d) => d.value === form.discipline)) payload.discipline = form.discipline;
   return payload;
 }
 
@@ -82,9 +84,9 @@ export function logFormFromDraft(draft, existingForm) {
     source: draft.source || null,
     warnings: draft.warnings || [],
   };
-  // Not an enrichment field: it is only sent when the confirmed sport is still skiing.
-  delete form.ski_technique;
-  if (draft.ski_technique) form.ski_technique = draft.ski_technique;
+  // Not an enrichment field: it is only sent while the confirmed sport still has this discipline.
+  delete form.discipline;
+  if (draft.discipline) form.discipline = draft.discipline;
   DRAFT_ENRICHMENT_FIELDS.forEach((field) => {
     if (draft[field] !== undefined) form[field] = draft[field];
   });

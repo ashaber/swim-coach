@@ -38,9 +38,9 @@ import {
 import { expandStructure, actualPoints, sessionForWorkout, shapeChartGeometry } from './shape.js';
 import { buildCourseSectors, buildRaceEfficiency, buildFreeRide, powerCurveView, raceCurveOf, buildMtbDynamics, buildRawAnalysis, buildPacingEffort, buildMasterLaps, showsMainLapsTable, effectiveKind, kindLabel, raceStartInfo, KIND_OPTIONS, buildSwimPace, buildSwimSets } from './analysis.js';
 import { visibleThreadMessages, COACH_ONLY, COACH_ONLY_LABEL } from './threadVisibility.js';
-import { sportHasPlannedDistance, sportCanPushToGarmin, sportUsesPace } from './sports.js';
+import { sportHasPlannedDistance, sportCanPushToGarmin, sportUsesPace, sportDisciplines } from './sports.js';
 import {
-  sportLabel, sourceBadge, formatWorkoutDistance, formatAnalyticsLine,
+  sportLabel, workoutLabel, shownDiscipline, sourceBadge, formatWorkoutDistance, formatAnalyticsLine,
   formatDrift, formatSplit, formatPauses, formatSwolf, formatMovingVsElapsed,
   formatOffset, formatClock, formatLengthsSummary, formatSyncResult,
   formatWorkoutChatLabel, HISTORY_DISPLAY_CAP, formatPower,
@@ -2161,7 +2161,7 @@ const SPORT_OPTIONS = [
   // risk the cross_train entry above already documents, now real for MTB/CX
   // uploads.
   { value: 'bike', label: 'Bike' },
-  // Same fallback risk for ski uploads; technique is changed on the detail page.
+  // Same fallback risk for ski uploads; the discipline is changed on the detail page.
   { value: 'xc_ski', label: 'Cross-country ski' },
 ];
 
@@ -2190,8 +2190,8 @@ const SOURCE_LABELS = { fit: '.fit', tcx: '.tcx', csv: '.csv' };
 // so the athlete needs to actually see the parser's caveats before saving.
 function renderIngestSummary(ingest, form) {
   const warnings = form.warnings || [];
-  const parsedSport = form.sport === 'xc_ski'
-    ? sportLabel(form.sport, null, form.ski_technique)
+  const parsedSport = sportDisciplines(form.sport).length > 0
+    ? workoutLabel(form)
     : SPORT_OPTIONS.find((opt) => opt.value === form.sport)?.label || form.sport;
   return `
     <div class="conn-result ok">
@@ -2455,7 +2455,7 @@ export function renderWorkoutRow(workout, now = Date.now()) {
       <div class="hist-date mono">${esc(formatShortDate(parseIsoDate(workout.date.slice(0, 10))))}</div>
       <div class="hist-body">
         <div class="hist-title">
-          <span>${esc(sportLabel(workout.sport, workout.sport_detail, workout.ski_technique))}</span>
+          <span>${esc(workoutLabel(workout))}</span>
           ${badge ? `<span class="chat-chip">${esc(badge)}</span>` : ''}
           ${renderRpeChip(workout)}
           ${renderLoadChip(workout)}
@@ -3169,8 +3169,6 @@ function renderStartTraces(traces) {
   return `<div class="start-traces" aria-label="Power traces of each start"><p class="sub">1 s power per start. Dashed: launch, intended end, stop.</p>${traces.map(renderStartTrace).join('')}</div>`;
 }
 
-const TECHNIQUE_OPTIONS = [['skate', 'Skate'], ['classic', 'Classic']];
-
 function renderKindRow(workout, editable, kindEdit) {
   const kind = effectiveKind(workout);
   const label = kindLabel(kind);
@@ -3181,14 +3179,16 @@ function renderKindRow(workout, editable, kindEdit) {
         ${kind ? '' : '<option value="" selected>Not set</option>'}
         ${KIND_OPTIONS.map(([k, name]) => `<option value="${esc(k)}" ${k === kind ? 'selected' : ''}>${esc(name)}</option>`).join('')}
       </select>` : '';
-  const technique = editable && workout.sport === 'xc_ski' ? `
-      <select class="kind-select" data-a="workout:technique-select" aria-label="Ski technique" ${busy ? 'disabled' : ''}>
-        ${TECHNIQUE_OPTIONS.map(([k, name]) => `<option value="${esc(k)}"${k === (workout.ski_technique || 'skate') ? ' selected' : ''}>${esc(name)}</option>`).join('')}
+  const disciplines = sportDisciplines(workout.sport);
+  const shown = shownDiscipline(workout);
+  const disciplineControl = editable && disciplines.length > 0 ? `
+      <select class="kind-select" data-a="workout:discipline-select" aria-label="Discipline" ${busy ? 'disabled' : ''}>
+        ${disciplines.map((d) => `<option value="${esc(d.value)}"${d === shown ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}
       </select>` : '';
   return `
     <div class="kind-row">
-      <span class="chat-chip kind-label">${esc(label || 'Kind not set')}</span>${control}${technique}
-      ${busy ? `<span class="sub">${kindEdit.techniqueOnly ? 'Saving…' : 'Re-analysing…'}</span>` : ''}
+      <span class="chat-chip kind-label">${esc(label || 'Kind not set')}</span>${control}${disciplineControl}
+      ${busy ? `<span class="sub">${kindEdit.disciplineOnly ? 'Saving…' : 'Re-analysing…'}</span>` : ''}
       ${kindEdit?.status === 'error' ? `<span class="hist-error">${esc(kindEdit.error)}</span>` : ''}
     </div>`;
 }
@@ -3496,7 +3496,7 @@ function renderWorkoutThread({
 
   return button + renderThreadSheetShell({
     label: 'This workout only',
-    title: `${sportLabel(workout.sport, workout.sport_detail, workout.ski_technique)} · ${dayWord(workout.date)}`,
+    title: `${workoutLabel(workout)} · ${dayWord(workout.date)}`,
     listId,
     tools: `<button type="button" class="btn-ghost chat-mute-btn" data-a="${esc(muteAction)}">${muted ? 'Unmute AI' : 'Mute AI'}</button>`,
     notes: muted ? '<p class="sub thread-note">The AI coach is muted in this thread -- only you and your coach will reply.</p>' : '',
@@ -3709,7 +3709,7 @@ export function renderWorkoutDetail(workout, {
   });
   const header = `
     <div class="detail-header">
-      <h3>${esc(sportLabel(workout.sport, workout.sport_detail, workout.ski_technique))}</h3>
+      <h3>${esc(workoutLabel(workout))}</h3>
       <div class="hist-meta mono">${esc(formatLongDate(parseIsoDate(workout.date.slice(0, 10))))}${badge ? ` <span class="chat-chip">${esc(badge)}</span>` : ''}</div>
     </div>
     ${renderKindRow(workout, editable, kindEdit)}`;
@@ -4242,7 +4242,7 @@ function renderCoachWorkoutRow(workout, now) {
       <div class="hist-date mono">${esc(formatShortDate(parseIsoDate(workout.date.slice(0, 10))))}</div>
       <div class="hist-body">
         <div class="hist-title">
-          <span>${esc(sportLabel(workout.sport, workout.sport_detail, workout.ski_technique))}</span>
+          <span>${esc(workoutLabel(workout))}</span>
           ${renderRpeChip(workout)}
           ${renderLoadChip(workout)}
         </div>

@@ -16,7 +16,7 @@ CORS_HEADERS = {
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
 }
 DRAFT = {
-    'date': '2026-12-29', 'sport': 'xc_ski', 'ski_technique': 'skate', 'sport_detail': 'cross_country_skiing',
+    'date': '2026-12-29', 'sport': 'xc_ski', 'discipline': None, 'discipline_override': None, 'sport_detail': 'cross_country_skiing',
     'source': 'fit', 'distance_m': 17046, 'duration_min': 95.6, 'warnings': [],
 }
 SKI = {
@@ -56,7 +56,7 @@ def ski_page(request, base_url):
         if route.request.method == 'POST':
             body = json.loads(route.request.post_data)
             state['kind_posts'].append(body)
-            state['workouts'] = [{**SKI, 'ski_technique': body['ski_technique']}]
+            state['workouts'] = [{**SKI, 'discipline_override': body['discipline']}]
             _json(route, 200, state['workouts'][0])
         else:
             _json(route, 204, {})
@@ -103,18 +103,18 @@ def test_uploaded_ski_file_keeps_the_ski_sport_on_save(ski_page):
     page.locator('[data-form="log"][data-field="rpe"]').fill('6')
     with page.expect_response(lambda r: r.request.method == 'POST' and r.url.split('?')[0].endswith('/api/workouts')):
         page.click('[data-a="log:submit"]')
-    assert [(p['sport'], p['ski_technique']) for p in state['saved']] == [('xc_ski', 'skate')]
+    assert [(p['sport'], 'discipline' in p) for p in state['saved']] == [('xc_ski', False)]
 
 
-def test_technique_select_switches_to_classic(ski_page):
+def test_discipline_select_switches_to_classic(ski_page):
     page, state, url = ski_page
     state['workouts'] = [SKI]
     page.goto(url)
     page.click('[data-a="tab:dashboard"]')
     page.click('.hist-row')
-    page.wait_for_selector('select[data-a="workout:technique-select"]')
+    page.wait_for_selector('select[data-a="workout:discipline-select"]')
     assert page.locator('.detail-header h3').inner_text() == 'Skate ski'
-    page.select_option('select[data-a="workout:technique-select"]', 'classic')
+    page.select_option('select[data-a="workout:discipline-select"]', 'classic')
     page.wait_for_selector('.detail-header h3:has-text("Classic ski")')
-    assert state['kind_posts'] == [{'ski_technique': 'classic'}]
+    assert state['kind_posts'] == [{'discipline': 'classic'}]
     assert _no_horizontal_scroll(page)

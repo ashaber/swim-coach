@@ -157,7 +157,8 @@ def _reanalyze_workout(
             series_ref=draft.series_ref if not dry_run else existing.series_ref,
             external_id=existing.external_id,
             sport_detail=draft.sport_detail,
-            ski_technique=existing.ski_technique or draft.ski_technique,  # athlete/coach choice -- preserved
+            discipline=draft.discipline,
+            discipline_override=existing.discipline_override,  # athlete/coach choice -- preserved
             kind=draft.kind,
             device_dynamics=draft.device_dynamics,
             kind_override=existing.kind_override,  # athlete/coach retag -- preserved

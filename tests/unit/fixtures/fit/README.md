@@ -127,7 +127,8 @@ assumptions rather than reality, defeating the point of the fixture.
 Two real cross-country (skate) ski sessions from a Garmin Instinct with a chest HR strap, `sport="cross_country_skiing"`,
 `sub_sport="generic"` (the watch does not say skate or classic). **Scrubbed with `scripts/scrub_fit.py`**: GPS
 positions, user profile, HR zones, device info and serial numbers are blanked in place; HR, speed, distance,
-altitude, laps and timestamps are the device's own. Always scrub a new fixture the same way before committing it.
+altitude, laps and timestamps are the device's own, published with the consent of the athlete who recorded
+them. Always scrub a new fixture the same way before committing it.
 
 - `flat` (2026-12-27): 10,382 m, 4551 s timer, device ascent/descent 56/65 m, 7 auto-laps (1 mile), 1068 records.
 - `rolling` (2026-12-29): 17,046 m, 5737 s timer, device ascent/descent 263/269 m, 11 auto-laps, 1653 records.

@@ -1,12 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { SPORTS, sportColorVar, sportCanPushToGarmin, sportUsesPace, sportHasPlannedDistance } from '../../src/sports.js';
-import { sportLabel } from '../../src/workouts.js';
+import { SPORTS, sportDisciplines, sportColorVar, sportCanPushToGarmin, sportUsesPace, sportHasPlannedDistance } from '../../src/sports.js';
+import { sportLabel, workoutLabel } from '../../src/workouts.js';
 import { serializeWorkoutForm, logFormFromDraft } from '../../src/forms.js';
 import { renderSessionIcon } from '../../src/icons.js';
 import { renderWorkoutDetail } from '../../src/views.js';
 
 const SKI = {
-  id: 'w-ski', date: '2026-12-29', sport: 'xc_ski', sport_detail: 'cross_country_skiing', ski_technique: 'classic',
+  id: 'w-ski', date: '2026-12-29', sport: 'xc_ski', sport_detail: 'cross_country_skiing', discipline: null, discipline_override: 'classic',
   source: 'fit', distance_m: 10000, duration_min: 75, rpe: 5, notes: null, laps: [], lengths: [], pauses: [],
 };
 
@@ -20,30 +21,49 @@ describe('xc_ski', () => {
     expect(renderSessionIcon('xc_ski')).toContain('<svg');
   });
 
-  it('labels by technique and never shows the raw FIT detail', () => {
-    expect(sportLabel('xc_ski', 'cross_country_skiing', 'classic')).toBe('Classic ski');
-    expect(sportLabel('xc_ski', 'cross_country_skiing', 'skate')).toBe('Skate ski');
+  it('has a label for every discipline the engine declares, and no others', () => {
+    const models = readFileSync(new URL('../../../engine/swim_coach/models.py', import.meta.url), 'utf8');
+    const block = models.match(/^DISCIPLINES[^{]*\{([^}]*)\}/m)[1];
+    const declared = Object.fromEntries([...block.matchAll(/"(\w+)":\s*\(([^)]*)\)/g)]
+      .map(([, sport, values]) => [sport, [...values.matchAll(/"(\w+)"/g)].map((m) => m[1])]));
+    expect(declared.xc_ski).toEqual(['skate', 'classic']);
+    const labelled = Object.fromEntries(Object.keys(SPORTS)
+      .filter((sport) => sportDisciplines(sport).length > 0)
+      .map((sport) => [sport, sportDisciplines(sport).map((d) => d.value)]));
+    expect(labelled).toEqual(declared);
+    Object.keys(declared).forEach((sport) => sportDisciplines(sport).forEach((d) => {
+      expect(d.name).toBeTruthy();
+      expect(d.label).toBeTruthy();
+    }));
+  });
+
+  it('labels a workout by choice, then device value, then the skate default', () => {
+    expect(workoutLabel(SKI)).toBe('Classic ski');
+    expect(workoutLabel({ ...SKI, discipline: 'classic', discipline_override: 'skate' })).toBe('Skate ski');
+    expect(workoutLabel({ ...SKI, discipline: 'classic', discipline_override: null })).toBe('Classic ski');
+    expect(workoutLabel({ ...SKI, discipline_override: null })).toBe('Skate ski');
+    expect(workoutLabel({ sport: 'bike', sport_detail: 'cycling/mountain' })).toBe('Bike · MTB');
     expect(sportLabel('xc_ski')).toBe('Cross-country ski');
   });
 
-  it('stores technique only on a ski workout, defaulting to skate', () => {
-    const draft = { sport: 'xc_ski', ski_technique: 'classic', source: 'fit', distance_m: 100, duration_min: 5 };
+  it('sends only a known discipline, and only while the sport still has it', () => {
+    const draft = { sport: 'xc_ski', discipline: 'classic', source: 'fit', distance_m: 100, duration_min: 5 };
     const form = logFormFromDraft(draft, { date: '2026-12-29', rpe: '' });
-    expect(serializeWorkoutForm(form).ski_technique).toBe('classic');
-    expect(serializeWorkoutForm({ ...form, sport: 'bike' })).not.toHaveProperty('ski_technique');
-    expect(serializeWorkoutForm({ date: '2026-12-29', sport: 'xc_ski' }).ski_technique).toBe('skate');
+    expect(serializeWorkoutForm(form).discipline).toBe('classic');
+    expect(serializeWorkoutForm({ ...form, sport: 'bike' })).not.toHaveProperty('discipline');
+    expect(serializeWorkoutForm({ date: '2026-12-29', sport: 'xc_ski' })).not.toHaveProperty('discipline');
     const next = logFormFromDraft({ sport: 'xc_ski' }, form);
-    expect(serializeWorkoutForm(next).ski_technique).toBe('skate');
+    expect(serializeWorkoutForm(next)).not.toHaveProperty('discipline');
   });
 
-  it('offers the technique select on a ski workout only', () => {
+  it('offers the discipline select on a ski workout only', () => {
     const html = renderWorkoutDetail(SKI, { online: true, chat: null, editable: true });
-    expect(html).toContain('data-a="workout:technique-select"');
+    expect(html).toContain('data-a="workout:discipline-select"');
     expect(html).toContain('<option value="classic" selected>');
     expect(html).toContain('Classic ski');
-    const bike = renderWorkoutDetail({ ...SKI, sport: 'bike', ski_technique: null }, { online: true, chat: null, editable: true });
-    expect(bike).not.toContain('workout:technique-select');
+    const bike = renderWorkoutDetail({ ...SKI, sport: 'bike', discipline_override: null }, { online: true, chat: null, editable: true });
+    expect(bike).not.toContain('workout:discipline-select');
     const readOnly = renderWorkoutDetail(SKI, { online: true, chat: null, editable: false });
-    expect(readOnly).not.toContain('workout:technique-select');
+    expect(readOnly).not.toContain('workout:discipline-select');
   });
 });

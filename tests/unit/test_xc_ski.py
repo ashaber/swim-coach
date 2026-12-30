@@ -13,6 +13,7 @@ from swim_coach.garmin_export import to_garmin_fit_workout
 from swim_coach.health_vocab import compile_terms, sport_terms
 from swim_coach.load import session_load, weekly_volume_m
 from swim_coach.models import (
+    DISCIPLINES,
     Athlete,
     Session,
     Sport,
@@ -21,7 +22,7 @@ from swim_coach.models import (
     WorkoutStructure,
     WorkoutTarget,
 )
-from swim_coach.parse_files import _build_series, _fit_sport, parse_fit, ski_technique_for
+from swim_coach.parse_files import _build_series, _fit_sport, parse_fit, ski_discipline_for
 from swim_coach.plan import _generic_slot_sport, generate_week
 from swim_coach.quality import match_workout_to_session
 from test_plan import _make_bike_macro
@@ -35,15 +36,29 @@ def _workout(**overrides) -> Workout:
     return Workout(**{**fields, **overrides})
 
 
-def test_xc_ski_is_a_sport_and_technique_defaults_to_skate() -> None:
+def test_xc_ski_is_a_sport_and_an_unknown_discipline_stays_empty() -> None:
     assert "xc_ski" in get_args(Sport)
-    assert _workout().ski_technique == "skate"
-    assert _workout(ski_technique="classic").ski_technique == "classic"
+    assert set(DISCIPLINES) <= set(get_args(Sport))
+    assert _workout().discipline is None
+    assert _workout().effective_discipline is None
 
 
-def test_other_sports_never_carry_a_ski_technique() -> None:
-    assert _workout(sport="bike", ski_technique="classic").ski_technique is None
-    assert _workout(sport="swim_pool").ski_technique is None
+def test_the_discipline_choice_wins_over_the_device_value_and_both_are_kept() -> None:
+    chosen = _workout(discipline="skate", discipline_override="classic")
+    assert (chosen.discipline, chosen.discipline_override) == ("skate", "classic")
+    assert chosen.effective_discipline == "classic"
+    assert _workout(discipline="classic").effective_discipline == "classic"
+
+
+def test_a_sport_without_disciplines_never_carries_one() -> None:
+    bike = _workout(sport="bike", discipline="classic", discipline_override="skate")
+    assert (bike.discipline, bike.discipline_override) == (None, None)
+
+
+@pytest.mark.parametrize("field", ["discipline", "discipline_override"])
+def test_an_undeclared_discipline_is_rejected(field: str) -> None:
+    with pytest.raises(ValueError, match="telemark"):
+        _workout(**{field: "telemark"})
 
 
 def test_weekly_template_slot_accepts_an_xc_ski_sport() -> None:
@@ -66,9 +81,9 @@ SKI_FILES = (("real_xc_ski_flat.fit", 10_382), ("real_xc_ski_rolling.fit", 17_04
 
 
 @pytest.mark.parametrize("name,distance_m", SKI_FILES)
-def test_real_ski_fixtures_parse_as_skate_skiing(name: str, distance_m: int) -> None:
+def test_real_ski_fixtures_parse_as_skiing_with_no_discipline(name: str, distance_m: int) -> None:
     draft = parse_fit(FIT_DIR / name)
-    assert (draft.sport, draft.ski_technique, draft.sport_detail) == ("xc_ski", "skate", "cross_country_skiing")
+    assert (draft.sport, draft.discipline, draft.sport_detail) == ("xc_ski", None, "cross_country_skiing")
     assert not any("cross_train" in w for w in draft.warnings)
     assert draft.distance_m == distance_m
     assert draft.avg_pace_s_per_100m is None
@@ -77,15 +92,15 @@ def test_real_ski_fixtures_parse_as_skate_skiing(name: str, distance_m: int) -> 
     stopped_min = sum(p.duration_s for p in draft.pauses if p.source == "stationary") / 60
     assert 11 <= stopped_min <= 16
     workout = draft.to_workout(athlete_id=uuid.uuid4())
-    assert workout.ski_technique == "skate"
+    assert (workout.discipline, workout.sport_detail) == (None, "cross_country_skiing")
 
 
-@pytest.mark.parametrize("sub_sport,technique", [
-    ("skate_skiing", "skate"), ("generic", "skate"), (None, "skate"),
+@pytest.mark.parametrize("sub_sport,discipline", [
+    ("skate_skiing", "skate"), ("generic", None), (None, None),
     ("classic_skiing", "classic"), ("Classic", "classic"),
 ])
-def test_ski_technique_from_sub_sport(sub_sport: str | None, technique: str) -> None:
-    assert ski_technique_for(sub_sport) == technique
+def test_ski_discipline_from_sub_sport(sub_sport: str | None, discipline: str | None) -> None:
+    assert ski_discipline_for(sub_sport) == discipline
 
 
 def test_fit_sport_maps_cross_country_skiing_without_a_warning() -> None:
@@ -165,7 +180,7 @@ def test_other_sports_gain_no_series_channels(name: str) -> None:
 
 def test_ride_fixture_keeps_its_series() -> None:
     draft = parse_fit(FIT_DIR / "real_mtb_race.fit")
-    assert draft.sport == "bike" and draft.ski_technique is None
+    assert draft.sport == "bike" and draft.discipline is None
     assert {"altitude_m", "grade"} <= set(draft.series)
 
 
