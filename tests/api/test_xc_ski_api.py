@@ -90,3 +90,34 @@ def test_garmin_push_refuses_a_ski_session() -> None:
     )
     with pytest.raises(ValueError, match="xc_ski"):
         build_workout_event(session)
+
+
+def _kind(client, workout_id: str, body: dict) -> httpx.Response:
+    return client.post(f"/api/workouts/{workout_id}/kind?athlete=renee", json=body, headers=auth_headers())
+
+
+def test_technique_can_be_set_without_a_kind_and_does_not_reanalyse(client, athletes_dir, monkeypatch) -> None:
+    workout_id = _confirm(client)["id"]
+    reanalysed: list = []
+    monkeypatch.setattr(tools, "_handle_reanalyze_workout", lambda *a, **k: reanalysed.append(a) or {})
+    response = _kind(client, workout_id, {"ski_technique": "classic"})
+    assert response.status_code == 200, response.text
+    assert response.json()["ski_technique"] == "classic"
+    assert response.json()["kind_override"] is None
+    assert reanalysed == []
+    saved = FileStore(base_dir=athletes_dir).get_workout("renee", uuid.UUID(workout_id))
+    assert saved.ski_technique == "classic"
+
+
+def test_kind_and_technique_can_be_set_together(client) -> None:
+    body = _kind(client, _confirm(client)["id"], {"kind": "race", "ski_technique": "classic"}).json()
+    assert (body["kind_override"], body["ski_technique"]) == ("race", "classic")
+
+
+def test_technique_is_refused_for_other_sports_and_bad_values(client) -> None:
+    bike = _confirm(client, sport="bike")["id"]
+    response = _kind(client, bike, {"kind": "race", "ski_technique": "classic"})
+    assert response.status_code == 422 and "xc_ski" in response.json()["error"]
+    ski = _confirm(client)["id"]
+    assert _kind(client, ski, {"ski_technique": "telemark"}).status_code == 422
+    assert _kind(client, ski, {}).status_code == 422

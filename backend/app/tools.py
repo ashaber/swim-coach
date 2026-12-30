@@ -207,6 +207,7 @@ from swim_coach.models import (
     RaceWeekChecklistItem,
     AthleteNote,
     SessionKind,
+    SkiTechnique,
     Sport,
     normalize_interval_type,
     derive_blocks_from_macro_weeks,
@@ -1681,15 +1682,17 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "description": (
             "Retag a LOGGED workout's kind when the automatic one is wrong: workout (has a structured "
             "prescription, scored), race (an event), free_ride (no structure, even if scheduled), opener "
-            "(day before a race, never scored), warmup (race-day warm-up, never scored). Saves the override and re-runs its analysis."
+            "(day before a race, never scored), warmup (race-day warm-up, never scored). Saves the override and re-runs its analysis. "
+            "ski_technique labels an xc_ski workout skate or classic."
         ),
         "input_schema": {
             "type": "object",
             "properties": {
                 "workout_id": {"type": "string", "description": "The id (or a unique prefix) of the logged workout."},
                 "kind": {"type": "string", "enum": list(get_args(SessionKind))},
+                "ski_technique": {"type": "string", "enum": list(get_args(SkiTechnique))},
             },
-            "required": ["workout_id", "kind"],
+            "required": ["workout_id"],
             "additionalProperties": False,
         },
     },
@@ -4974,26 +4977,41 @@ def _handle_set_workout_kind(
 ) -> dict[str, Any]:
     """Sets `Workout.kind_override` (the athlete/coach's retag; it wins over the derived kind) and
     re-runs the workout's analysis under it. A workout with no stream keeps the override and
-    simply is not re-analysed."""
+    simply is not re-analysed. `ski_technique` (xc_ski only) is a label: it never re-analyses."""
     workout_id_str = (input_data.get("workout_id") or "").strip()
     kind, kind_error = _session_kind_or_error(input_data.get("kind"), when="set_workout_kind")
     if not workout_id_str:
         return {"error": "workout_id is required"}
-    if kind is None or kind_error:
-        return {"error": kind_error or "kind is required"}
+    technique = input_data.get("ski_technique") or None
+    if kind_error:
+        return {"error": kind_error}
+    if technique is not None and technique not in get_args(SkiTechnique):
+        return {"error": f"ski_technique must be one of {list(get_args(SkiTechnique))}"}
+    if kind is None and technique is None:
+        return {"error": "kind or ski_technique is required"}
 
     workout = find_workout_by_id(store.list_workouts(slug), workout_id_str)
     if workout is None:
         return {"error": f"no workout matching id {workout_id_str!r}"}
+    if technique is not None and workout.sport != "xc_ski":
+        return {"error": f"ski_technique applies to xc_ski workouts only, this one is {workout.sport}"}
     try:
-        workout.kind_override = kind
+        if technique is not None:
+            workout.ski_technique = technique
+        if kind is not None:
+            workout.kind_override = kind
         store.save_workout(slug, workout)
     except Exception as exc:  # noqa: BLE001
         log.error("storage write failed", what="workout kind", exc_info=True)
         return storage_error("workout", exc)
-    log.info("workout kind set", athlete=slug, workout_id=str(workout.id), kind=kind)
+    log.info("workout kind set", athlete=slug, workout_id=str(workout.id), kind=kind, ski_technique=technique)
 
-    result: dict[str, Any] = {"updated": True, "workout_id": str(workout.id), "kind": kind}
+    result: dict[str, Any] = {"updated": True, "workout_id": str(workout.id)}
+    if technique is not None:
+        result["ski_technique"] = technique
+    if kind is None:
+        return result
+    result["kind"] = kind
     reanalysis = _handle_reanalyze_workout({"workout_id": str(workout.id)}, store=store, slug=slug)
     result["reanalyzed"] = bool(reanalysis.get("reanalyzed"))
     if "error" in reanalysis:
