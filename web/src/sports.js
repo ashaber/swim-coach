@@ -109,6 +109,16 @@ export const SPORTS = {
     canPushToGarmin: false,
     usesPace: false,
   },
+  xc_ski: {
+    // `workouts.sportLabel` swaps in "Classic ski" from a logged workout's ski_technique.
+    label: 'Skate ski',
+    category: 'xc_ski',
+    hasPlannedDistance: false,
+    hasSportDetail: false,
+    colorVar: '--c-xc-ski',
+    canPushToGarmin: false,
+    usesPace: false,
+  },
   cross_train: {
     label: 'Cross-train',
     category: 'cross_train',

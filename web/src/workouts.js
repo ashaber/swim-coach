@@ -63,8 +63,10 @@ function prettySportDetail(sportDetail) {
  * "Bike · MTB"). Every other sport, and a detail-eligible workout with no
  * detail, renders exactly as before. Base label comes from src/sports.js --
  * the one source of truth -- with the same raw-value fallback this
- * function always had for a genuinely unrecognized sport. */
-export function sportLabel(sport, sportDetail) {
+ * function always had for a genuinely unrecognized sport. `skiTechnique`
+ * names an xc_ski workout "Classic ski"; anything else reads "Skate ski". */
+export function sportLabel(sport, sportDetail, skiTechnique) {
+  if (sport === 'xc_ski' && skiTechnique === 'classic') return 'Classic ski';
   const base = SPORTS[sport]?.label || sport;
   if (sportHasDetail(sport) && sportDetail) {
     return `${base} · ${prettySportDetail(sportDetail)}`;
@@ -233,5 +235,5 @@ export function formatSyncResult({ saved, failed }) {
  * the label always names the workout the way the list did. */
 export function formatWorkoutChatLabel(workout) {
   const date = formatShortDate(parseIsoDate(workout.date.slice(0, 10)));
-  return `About: ${date} ${sportLabel(workout.sport, workout.sport_detail)}`;
+  return `About: ${date} ${sportLabel(workout.sport, workout.sport_detail, workout.ski_technique)}`;
 }

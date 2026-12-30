@@ -34,7 +34,7 @@ import {
 // separately in each one.
 describe('SPORTS registry -- structural invariants (should rarely change)', () => {
   it('covers every backend Sport literal (engine/swim_coach/models.py)', () => {
-    for (const sport of ['swim_pool', 'swim_ow', 'strength', 'recovery', 'cross_train', 'bike']) {
+    for (const sport of ['swim_pool', 'swim_ow', 'strength', 'recovery', 'cross_train', 'bike', 'xc_ski']) {
       expect(SPORTS[sport]).toBeTruthy();
     }
   });

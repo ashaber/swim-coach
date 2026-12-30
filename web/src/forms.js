@@ -54,6 +54,7 @@ export function serializeWorkoutForm(form) {
   DRAFT_ENRICHMENT_FIELDS.forEach((field) => {
     if (form[field] !== undefined) payload[field] = form[field];
   });
+  if (payload.sport === 'xc_ski') payload.ski_technique = form.ski_technique || 'skate';
   return payload;
 }
 
@@ -81,6 +82,9 @@ export function logFormFromDraft(draft, existingForm) {
     source: draft.source || null,
     warnings: draft.warnings || [],
   };
+  // Not an enrichment field: it is only sent when the confirmed sport is still skiing.
+  delete form.ski_technique;
+  if (draft.ski_technique) form.ski_technique = draft.ski_technique;
   DRAFT_ENRICHMENT_FIELDS.forEach((field) => {
     if (draft[field] !== undefined) form[field] = draft[field];
   });
