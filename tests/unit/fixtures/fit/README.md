@@ -121,3 +121,16 @@ All four files: do not fabricate a synthetic `.fit` binary as a substitute
 -- the FIT binary format is intricate enough (CRC, message definitions,
 field encodings) that a hand-rolled fake would validate the parser against
 assumptions rather than reality, defeating the point of the fixture.
+
+## real_xc_ski_flat.fit / real_xc_ski_rolling.fit
+
+Two real cross-country (skate) ski sessions from a Garmin Instinct with a chest HR strap, `sport="cross_country_skiing"`,
+`sub_sport="generic"` (the watch does not say skate or classic). **Scrubbed with `scripts/scrub_fit.py`**: GPS
+positions, user profile, HR zones, device info and serial numbers are blanked in place; HR, speed, distance,
+altitude, laps and timestamps are the device's own. Always scrub a new fixture the same way before committing it.
+
+- `flat` (2026-12-27): 10,382 m, 4551 s timer, device ascent/descent 56/65 m, 7 auto-laps (1 mile), 1068 records.
+- `rolling` (2026-12-29): 17,046 m, 5737 s timer, device ascent/descent 263/269 m, 11 auto-laps, 1653 records.
+
+Neither has cadence, strokes or power. Records come every ~3-4 s (smart recording, max gap 18 s) and altitude in
+0.2 m steps. Auto-pause was off: each has about 13 min standing still inside the timer time.
