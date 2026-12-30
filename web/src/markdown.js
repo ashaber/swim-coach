@@ -41,16 +41,30 @@
 // leaving it alone keeps blockquote syntax working while still fully
 // closing off the HTML-tag vector (a tag needs "<name", not just a
 // trailing ">").
+//
+// Escaping "<" does not cover markdown's OWN links and images, which marked
+// turns into real tags without checking the address. The renderer below does:
+//   - Links keep their address only if `safeHref` accepts it (http/https).
+//     Anything else, including `javascript:`, shows just the label.
+//   - Images are never loaded, from any host. Loading one is a request the
+//     reader didn't ask for, and its URL can carry their data to whoever
+//     wrote it. Nothing in the app or library uses them. The description is
+//     shown instead.
 import { marked } from 'marked';
+import { esc, safeHref } from './html.js';
 import log from './log.js';
 
-marked.use({ gfm: true, breaks: true });
+const SAFE_RENDERER = {
+  link({ href, tokens }) {
+    // `false` tells marked to use its own link renderer.
+    return safeHref(href) ? false : this.parser.parseInline(tokens);
+  },
+  image({ tokens }) {
+    return this.parser.parseInline(tokens) || 'image';
+  },
+};
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (c) => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-  ));
-}
+marked.use({ gfm: true, breaks: true, renderer: SAFE_RENDERER });
 
 /**
  * Converts one chat message's markdown content to an HTML string safe to
@@ -71,6 +85,6 @@ export function renderChatMarkdown(text) {
     log.error('chat markdown render failed, falling back to plain text', {
       error: String((err && err.message) || err),
     });
-    return escapeHtml(source);
+    return esc(source);
   }
 }
