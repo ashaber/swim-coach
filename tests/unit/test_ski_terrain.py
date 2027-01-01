@@ -147,6 +147,7 @@ def test_without_hr_the_heart_based_figures_are_absent() -> None:
     lambda s: s.pop("t_s"),
     lambda s: s.update(altitude_m=[None] * len(s["t_s"])),
     lambda s: s.update(altitude_m=s["altitude_m"][:20] + [None] * (len(s["t_s"]) - 20)),
+    lambda s: s.update(altitude_m=[a if i < 13 or i > 112 else None for i, a in enumerate(s["altitude_m"])]),
     lambda s: s.update(dist_m=[0.0] * len(s["t_s"])),
     lambda s: s.update({k: v[:5] for k, v in s.items()}),
 ])

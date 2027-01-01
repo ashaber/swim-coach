@@ -168,7 +168,7 @@ from pydantic import ValidationError
 from swim_coach.health_vocab import BODY_REGIONS, BODY_REGION_WORDS, ONSETS, RESTRICTION_SEVERITY, RESTRICTIONS, SEVERITIES, SOURCES
 from swim_coach import fueling as fueling_module
 from swim_coach.adapt import adapt_week
-from swim_coach.analysis import analytics_for_coach, has_detailed_analyzer
+from swim_coach.analysis import analytics_for_coach, reads_stream
 from swim_coach.course_features import MAX_SPLIT_PARTS, MIN_SPLIT_PARTS
 from swim_coach.section_detail import build_section_detail
 from swim_coach.athlete_time import athlete_today
@@ -4797,7 +4797,7 @@ def _handle_reanalyze_workout(
             "re-ran analysis; no terrain read: the stored series has no altitude or too little data -- "
             "use pull_activity_stream to re-fetch the original file"
         )
-    elif workout.sport != "xc_ski" and not has_detailed_analyzer(workout.sport):
+    elif not reads_stream(workout.sport):
         result["note"] = f"re-ran analysis; no detailed analyzer for {workout.sport} yet" + (
             " -- if this was actually a bike ride or a cross-country ski, use pull_activity_stream "
             "(re-pulls the source and corrects the local sport tag)"
@@ -5211,10 +5211,6 @@ def _resolve_interval_target_watts(
     return None, "none", None
 
 
-# Sports whose analyzer reads the stream, so a fresh pull is worth caching.
-PULLABLE_SPORTS: tuple[str, ...] = ("bike", "xc_ski")
-
-
 def _handle_pull_activity_stream(
     input_data: dict[str, Any], *, store: StoreInterface, slug: str
 ) -> dict[str, Any]:
@@ -5391,7 +5387,7 @@ def _handle_pull_activity_stream(
 
     # This is THE authoritative sport check for this tool -- fresh, just
     # re-parsed, never the local `workout.sport` (see docstring).
-    if draft.sport not in PULLABLE_SPORTS:
+    if not reads_stream(draft.sport):
         return {
             "error": (
                 f"stream analysis only runs on bike rides and cross-country skis; intervals.icu activity "

@@ -26,7 +26,7 @@ MIN_SEGMENT_M = 50.0  # a shorter stretch of one terrain joins its neighbour
 MIN_HALF_S = 180.0  # a terrain needs this much moving time in each half for a half-to-half read
 MAX_CLIMBS = 5
 ASCENT_HYSTERESIS_M = 1.0  # altitude must move this far before it counts as ascent or descent
-MIN_ALTITUDE_COVERAGE = 0.9  # share of the distance the altitude samples must span
+MIN_ALTITUDE_COVERAGE = 0.9  # share of the distance altitude must cover (gaps over GRADE_WINDOW_M do not count)
 
 GRID_STEP_M = 10.0  # resolution of the distance grid (numerical, not a coaching threshold)
 
@@ -159,6 +159,12 @@ def _profile(samples: list, spans: Sequence[tuple[float, float]]) -> tuple[list[
     return dist, alt
 
 
+def _altitude_covered_m(samples: list) -> float:
+    """Distance between consecutive altitude samples, leaving out stretches too long to read a grade across."""
+    dist = [d for _, d, a, _ in samples if a is not None]
+    return sum(b - a for a, b in zip(dist, dist[1:]) if b - a <= GRADE_WINDOW_M)
+
+
 def _altitude_at(d: float, dist: list[float], alt: list[float]) -> float:
     i = bisect_left(dist, d)
     if i <= 0:
@@ -246,7 +252,7 @@ def build_ski_terrain(series: dict | None, pauses: Sequence[WorkoutPause]) -> Sk
     dist, alt = _profile(samples, spans)
     start_m, end_m = samples[0][1], samples[-1][1]
     total_m = end_m - start_m
-    if total_m < GRADE_WINDOW_M or len(dist) < 2 or dist[-1] - dist[0] < MIN_ALTITUDE_COVERAGE * total_m:
+    if total_m < GRADE_WINDOW_M or len(dist) < 2 or _altitude_covered_m(samples) < MIN_ALTITUDE_COVERAGE * total_m:
         return None
     steps = _steps(samples, spans)
     moving_s = sum(s.moving_s for s in steps)

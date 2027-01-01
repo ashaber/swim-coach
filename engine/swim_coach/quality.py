@@ -167,7 +167,7 @@ def match_workout_to_session(
 def _quality_summary(analytics: WorkoutAnalytics) -> str:
     """Short, factual one-or-two-sentence read of `analytics`. Only flags
     what's notable per this module's `Coach judgment:` thresholds; says so
-    plainly when nothing is."""
+    plainly when nothing is, naming only the checks that had a value (an analyzer may withhold one)."""
     notes: list[str] = []
 
     if (
@@ -189,7 +189,12 @@ def _quality_summary(analytics: WorkoutAnalytics) -> str:
         )
 
     if not notes:
-        return "No notable quality flags -- cardiac drift and SWOLF trend both look normal."
+        drift, swolf = analytics.cardiac_drift_pct is not None, analytics.swolf_degradation_pct is not None
+        if drift and swolf:
+            return "No notable quality flags -- cardiac drift and SWOLF trend both look normal."
+        if drift or swolf:
+            return f"No notable quality flags -- {'cardiac drift' if drift else 'SWOLF trend'} looks normal."
+        return "Cardiac drift and SWOLF trend were not assessed for this workout."
     return " ".join(notes)
 
 

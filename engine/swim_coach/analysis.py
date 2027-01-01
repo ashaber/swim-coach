@@ -137,6 +137,7 @@ class WorkoutAnalyzer(Protocol):
     fields: frozenset[str]
     detailed: bool  # has an interval/verdict layer
     structured_is_key: bool  # a structured session of this sport is a key (interval) session
+    reads_stream: bool  # has its own read of the time-series, so a fresh pull of the file is worth caching
 
     def analyze(self, workout: Workout, ctx: AnalysisContext) -> WorkoutAnalytics: ...
 
@@ -158,6 +159,7 @@ class _CoachViewMixin:
     # neighbouring days (Coach judgment; library/03 load monitoring: hard endurance work, not
     # strength/recovery, is what the next day's quality depends on). Endurance analyzers set True.
     structured_is_key: bool = False
+    reads_stream: bool = False
 
     def needs_neighbors(self, kind: SessionKind) -> bool:
         return False
@@ -336,6 +338,7 @@ class BikeAnalyzer(_CoachViewMixin):
     follows `ctx.kind` (see the module docstring). Coach view: `bike_coach_view`."""
 
     fields = BIKE_FIELDS
+    reads_stream = True
     detailed = True
     structured_is_key = True
 
@@ -457,6 +460,7 @@ class XcSkiAnalyzer(_CoachViewMixin):
     terrain order and the warm-up (the per-terrain half-to-half efficiency is the read instead)."""
 
     fields = SKI_FIELDS
+    reads_stream = True
 
     def analyze(self, workout: Workout, ctx: AnalysisContext) -> WorkoutAnalytics:
         analytics = _base_analytics(workout, ctx, with_intervals=False)
@@ -492,6 +496,10 @@ def is_key_session(session: Session) -> bool:
 
 def has_detailed_analyzer(sport: str) -> bool:
     return analyzer_for(sport).detailed
+
+
+def reads_stream(sport: str) -> bool:
+    return analyzer_for(sport).reads_stream
 
 
 def analytics_for_coach(analytics: WorkoutAnalytics | None, sport: str, section_notes: Mapping[str, str] | None = None) -> dict | None:

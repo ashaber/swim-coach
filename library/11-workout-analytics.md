@@ -208,7 +208,7 @@ heart-rate drift mostly reflect the course. No study supports any of these value
 - `MIN_SEGMENT_M = 50.0`: a shorter stretch of one terrain joins its longer neighbour, shortest first. A 100 m minimum folded
   real flats into the climbs around them; the split barely moves between 50 and 70 m.
 - `ASCENT_HYSTERESIS_M = 1.0`: altitude must move 1 m before it counts, matching device totals. `MIN_ALTITUDE_COVERAGE =
-  0.9`: no terrain read unless altitude spans 90% of the distance.
+  0.9`: no terrain read unless altitude covers 90% of the distance (gaps over 100 m do not count).
 - `MIN_HALF_S = 180.0`: first-half vs second-half efficiency needs 3 moving minutes of that terrain in each half.
 - `MAX_CLIMBS = 5`: only the longest climbs are listed.
 

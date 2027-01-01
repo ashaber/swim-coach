@@ -8,7 +8,9 @@ from pathlib import Path
 import pytest
 
 from swim_coach.analysis import ANALYZERS, SKI_FIELDS, AnalysisContext, analytics_for_coach
+from swim_coach.models import Athlete, Session
 from swim_coach.parse_files import parse_fit
+from swim_coach.quality import workout_quality
 from swim_coach.store import FileStore
 
 FIT_DIR = Path(__file__).parent / "fixtures" / "fit"
@@ -58,6 +60,17 @@ def test_ski_hides_whole_session_drift_and_pace(name: str) -> None:
     assert "cardiac_drift_pct" not in view
     assert view["ski"]["terrain"][1]["m_per_beat"] == analytics.ski.terrain[1].m_per_beat
     assert view["pause_count"] > 0
+
+
+def test_a_matched_ski_is_not_told_its_drift_is_normal() -> None:
+    draft, workout, analytics = _analyzed("flat")
+    session = Session(
+        id=uuid.uuid4(), athlete_id=workout.athlete_id, date=workout.date, sport="xc_ski", source="ai_coach",
+        duration_min=60, intensity={"zone": "Z2"}, purpose="Easy ski",
+    )
+    athlete = Athlete(id=workout.athlete_id, slug="a", name="A", css_pace_s_per_100m=100.0)
+    summary = workout_quality(workout.model_copy(update={"analytics": analytics}), session, athlete=athlete).quality_summary
+    assert "normal" not in summary and "not assessed" in summary
 
 
 def test_ski_analyzer_is_registered_and_owns_the_field() -> None:
