@@ -2286,3 +2286,27 @@ def test_training_load_rule_says_ctl_is_not_fitness() -> None:
     section = inspect.getsource(context_module).split("## Training load is not fitness")[1].split("\n## ")[0]
     assert 'Call it "recent training load", never "fitness"' in section
     assert "first list what they DID" in section
+
+
+def test_context_shows_the_season_trend_not_only_the_light_recent_weeks(app_env) -> None:
+    store = FileStore(base_dir=app_env)
+    athlete = store.load_athlete("renee").model_copy(update={"id": uuid.uuid4(), "slug": "trend-rider", "goals": []})
+    store.save_athlete(athlete)
+    monday = date.today() - timedelta(days=date.today().weekday())
+    for i in range(1, 20):
+        minutes = 120.0 if i <= 5 else 420.0
+        store.save_workout("trend-rider", make_workout(
+            athlete_id=athlete.id, date=monday - timedelta(weeks=i), sport="bike", distance_m=0, duration_min=minutes,
+        ))
+    text = build_per_request_context(store, "trend-rider", expert_mode=False)
+    section = text.split("### Training trend")[1].split("###")[0]
+    assert "Sustained level: 7.0 h/week" in section
+    assert "bike 2.0" in section
+
+
+def test_coach_is_told_not_to_ask_for_logged_training_hours() -> None:
+    import app.context as context_module
+
+    source = inspect.getsource(context_module)
+    assert "BEFORE asking about training hours" in source
+    assert "never plan for that athlete as if they were new" in source

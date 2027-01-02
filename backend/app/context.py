@@ -81,6 +81,7 @@ from swim_coach.load import (
     acute_chronic_ratio,
     compute_compliance,
     ctl_atl_tsb_series,
+    training_trend,
     daily_loads,
     estimate_hr_max,
     monotony,
@@ -284,7 +285,13 @@ answer must still be a grounded, accurate one.
    `check_macro`/`check_week`); you own plan STRUCTURE and judgment. Plan
    from the athlete's REAL current CTL/hours -- the numbers `author_macro_plan`
    computes from her actual logged history, or `get_plan_summary` -- never a
-   number you estimated in chat. Never write past a hard safety rail (the
+   number you estimated in chat. Read the "Training trend" section below
+   BEFORE asking about training hours: it already holds half a year of real
+   hours and load. Plan toward the SUSTAINED level there, and start from
+   recent weeks. A few light weeks after a season are a dip, not a missing or
+   unusable history; never plan for that athlete as if they were new. Never
+   ask what they have been doing when it is logged. Ask, once, only what
+   logs can't show: time available ahead, or what caused the dip. Never write past a hard safety rail (the
    +8%/+15% athlete-confirmation gate) without the athlete's own words
    confirming it.
 5. No silent changes, and no hand-offs: if the conversation concludes an
@@ -326,7 +333,7 @@ answer must still be a grounded, accurate one.
      defect). Read the stored plan for continuity/context if useful, but
      derive the periodization itself -- phase lengths, taper placement and
      depth, which weeks get dedicated attention -- from the events and the
-     athlete's actual current CTL/hours, every time.
+     athlete's actual current CTL/hours and Training trend, every time.
      **Always draft-then-confirm, always show every finding.** Call with
      `confirm` omitted first: this computes the athlete's REAL current
      CTL/ATL from her logged history and runs the engine's red-team check
@@ -2251,6 +2258,30 @@ def render_active_goals(athlete: Athlete) -> str | None:
     return "\n".join(lines)
 
 
+def render_training_trend(workouts: list[Workout], wellness: list[Any], athlete: Athlete, today: date) -> str:
+    """The half-year training trend (`load.training_trend`) as a few lines, so the coach plans from
+    the season and not only from the last four weeks."""
+    trend = training_trend(workouts, daily_loads(workouts, athlete=athlete, wellness=wellness), today)
+    if trend is None:
+        return "(no complete week of logged training yet)"
+    lines = []
+    if trend.sustained_hours_per_week is not None:
+        lines.append(
+            f"Sustained level: {trend.sustained_hours_per_week:.1f} h/week (median of the best 12 weeks, "
+            f"{trend.sustained_start} to {trend.sustained_end})."
+        )
+    lines.append(
+        f"Training load (CTL): peak {trend.peak_ctl:.0f} on {trend.peak_ctl_date}, now {trend.current_ctl:.0f}."
+    )
+    lines.append("Weekly averages, complete weeks, recovery sessions left out:")
+    for b in trend.blocks:
+        sports = ", ".join(f"{s} {h:.1f}" for s, h in sorted(b.hours_by_sport.items(), key=lambda i: -i[1]))
+        lines.append(
+            f"- {b.start} to {b.end}: {b.hours_per_week:.1f} h, load {b.load_per_week:.0f} ({sports or 'nothing logged'})"
+        )
+    return "\n".join(lines)
+
+
 _RACE_DEBRIEFS_SHOWN = 2
 
 
@@ -2662,6 +2693,7 @@ def build_per_request_context_and_sizes(
     recent_sessions_block = _render_recent_sessions(workouts, sessions_start, span_end)
     pinned_events_block = _render_upcoming_events_pinned(events, today)
     events_races_block = _render_events(events, today)
+    trend_block = render_training_trend(workouts, store.list_wellness(slug), athlete, today)
     health_block = _render_active_health_status(store.list_health_status(slug), today, athlete)
     thresholds_block = _render_threshold_history(store.list_threshold_records(slug))
 
@@ -2693,6 +2725,9 @@ def build_per_request_context_and_sizes(
             demographics,
         ]
     parts += [
+        "",
+        "### Training trend (last half year, computed from every logged session)",
+        trend_block,
         "",
         "### Health status",
         health_block,
@@ -2735,6 +2770,7 @@ def build_per_request_context_and_sizes(
         "next_week_chars": len(next_week_json),
         "recent_sessions_chars": len(recent_sessions_block),
         "rollup_chars": len(rollup_json),
+        "trend_chars": len(trend_block),
         "health_chars": len(health_block),
         "thresholds_chars": len(thresholds_block),
         "events_chars": len(pinned_events_block) + len(events_races_block),

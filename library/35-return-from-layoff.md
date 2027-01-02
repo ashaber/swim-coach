@@ -77,6 +77,11 @@ fixed schedule whatever the body does. Use it to set how fast to add
 training; judge fitness from power or pace at heart rate, races and tests.
 Long-session durability is not measured by any of these and may fall more.
 
+`Coach judgment:` a few light weeks after a full season are a dip, not a
+missing history. Plan toward the level the athlete sustained over the past
+half year (median weekly hours of the best 12 weeks, so one huge week can't
+set it), starting from recent weeks; the +8%/week rail is unchanged.
+
 ## Detraining time course: swim-specific
 
 `[EVIDENCE: swim] Confidence: medium.` `Głyk et al. (2022)` found 12 weeks

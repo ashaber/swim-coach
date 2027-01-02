@@ -1289,6 +1289,90 @@ class TrainingBaseEvidence:
     ctl_at_as_of: float
 
 
+# Windows for `training_trend`. Coach judgment (library/35-return-from-layoff.md, "Reduced training
+# is not a layoff"): half a year holds a season's main build; four-week blocks smooth out one
+# missed or huge week. The sustained window reuses BASE_DETECTION_LOOKBACK_WEEKS (library/03).
+TREND_WEEKS = 26
+TREND_BLOCK_WEEKS = 4
+
+
+@dataclass(frozen=True)
+class TrendBlock:
+    """Weekly averages over up to `TREND_BLOCK_WEEKS` complete weeks."""
+
+    start: date
+    end: date
+    hours_per_week: float
+    load_per_week: float
+    hours_by_sport: dict[str, float]
+
+
+@dataclass(frozen=True)
+class TrainingTrend:
+    """What the athlete has really trained over the past half year, so a few light weeks are
+    never mistaken for having no history. `sustained_*` is the best run of
+    `BASE_DETECTION_LOOKBACK_WEEKS` weeks by MEDIAN hours (one huge week can't lift it), `None`
+    when the history is shorter than that."""
+
+    blocks: list[TrendBlock]
+    sustained_hours_per_week: float | None
+    sustained_start: date | None
+    sustained_end: date | None
+    peak_ctl: float
+    peak_ctl_date: date
+    current_ctl: float
+
+
+def training_trend(
+    workouts: list[Workout], daily_load_values: dict[date, float], as_of: date
+) -> TrainingTrend | None:
+    """Half-year training trend from COMPLETE weeks only (the week holding `as_of` is left out,
+    it would read as a drop). `recovery` entries (sauna, compression...) are not training hours.
+    `None` without a complete week of logged training."""
+    trained = [w for w in workouts if w.sport != "recovery" and w.date <= as_of]
+    this_monday = as_of - timedelta(days=as_of.weekday())
+    past = [w.date for w in trained if w.date < this_monday]
+    if not past:
+        return None
+    first = min(past)
+    start = max(first - timedelta(days=first.weekday()), this_monday - timedelta(weeks=TREND_WEEKS))
+    weeks = [start + timedelta(weeks=i) for i in range((this_monday - start).days // 7)]
+    by_week: dict[date, dict[str, float]] = {ws: {} for ws in weeks}
+    for w in trained:
+        sports = by_week.get(w.date - timedelta(days=w.date.weekday()))
+        if sports is not None:
+            sports[w.sport] = sports.get(w.sport, 0.0) + w.duration_min / 60.0
+    hours = [sum(by_week[ws].values()) for ws in weeks]
+
+    blocks: list[TrendBlock] = []
+    for stop in range(len(weeks), 0, -TREND_BLOCK_WEEKS):
+        chunk = weeks[max(stop - TREND_BLOCK_WEEKS, 0):stop]
+        end = chunk[-1] + timedelta(days=6)
+        totals: dict[str, float] = {}
+        for ws in chunk:
+            for sport, value in by_week[ws].items():
+                totals[sport] = totals.get(sport, 0.0) + value
+        load = sum(v for d, v in daily_load_values.items() if chunk[0] <= d <= end)
+        blocks.append(TrendBlock(
+            start=chunk[0], end=end, hours_per_week=sum(totals.values()) / len(chunk),
+            load_per_week=load / len(chunk), hours_by_sport={s: v / len(chunk) for s, v in totals.items()},
+        ))
+    blocks.reverse()
+
+    span = BASE_DETECTION_LOOKBACK_WEEKS
+    runs = [(statistics.median(hours[i:i + span]), weeks[i]) for i in range(len(weeks) - span + 1)]
+    best = max(runs, default=None)
+    series = [(ctl, d) for d, ctl, _atl, _tsb in ctl_atl_tsb_series(daily_load_values) if start <= d <= as_of]
+    peak_ctl, peak_date = max(series, default=(0.0, start))
+    return TrainingTrend(
+        blocks=blocks,
+        sustained_hours_per_week=None if best is None else best[0],
+        sustained_start=None if best is None else best[1],
+        sustained_end=None if best is None else best[1] + timedelta(weeks=span, days=-1),
+        peak_ctl=peak_ctl, peak_ctl_date=peak_date, current_ctl=_ctl_as_of(daily_load_values, as_of),
+    )
+
+
 def _training_base_evidence(daily_load_values: dict[date, float], as_of: date) -> TrainingBaseEvidence:
     """Shared implementation behind `has_established_training_base` (the
     bare boolean) and `TrainingBaseEvidence` (the same result plus the real
