@@ -65,6 +65,13 @@ cards:
     breakdowns; weights are unvalidated, only the ~5% variation floor is evidence-backed; start control scales with race duration.
   recommendation: Quote the breakdown, not the headline number; treat a low score as a prompt to ask why.
   content_hash: 3f3f98affc4b125759b5f2a0613ad70411d4b0cd9d4961ab96b6148e38f0f608
+- section: ski-terrain-and-efficiency
+  heading: Ski terrain and efficiency
+  summary: Splits cross-country skis into climb, flat and descent from a 100 m altitude grade, with metres
+    per heartbeat on flats and climbs; every threshold is an unvalidated engineering default.
+  recommendation: Compare flat or climb metres per heartbeat only on the same venue in similar snow; do
+    not read whole-session heart-rate drift on a ski.
+  content_hash: 1b3b3f75a63d00affbe81145761ec217464810152c270236691235dd089873b4
 - section: what-s-still-a-gap
   heading: What's still a gap
   summary: 'Lists open gaps: no citation for cardiac-drift thresholds in swimming, the even-split ±2%

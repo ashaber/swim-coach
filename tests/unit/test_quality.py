@@ -195,6 +195,20 @@ def test_workout_quality_quality_summary_is_calm_without_notable_flags():
     result = workout_quality(workout, session, athlete=make_athlete())
     assert result.quality_summary is not None
     assert "no notable" in result.quality_summary.lower()
+    assert "swolf" not in result.quality_summary.lower()  # never measured, so never called normal
+
+
+def test_workout_quality_summary_names_only_the_checks_that_ran():
+    def summary(**numbers):
+        workout = make_workout(analytics=WorkoutAnalytics(**numbers))
+        return workout_quality(workout, make_session(), athlete=make_athlete()).quality_summary
+
+    assert summary(cardiac_drift_pct=0.5, swolf_degradation_pct=0.5) == (
+        "No notable quality flags -- cardiac drift and SWOLF trend both look normal."
+    )
+    assert summary(cardiac_drift_pct=0.5) == "No notable quality flags -- cardiac drift looks normal."
+    assert summary(swolf_degradation_pct=0.5) == "No notable quality flags -- SWOLF trend looks normal."
+    assert summary() == "Cardiac drift and SWOLF trend were not assessed for this workout."
 
 
 # --- load_delta_pct (C3a: planned/projected-vs-actual load validation) -----------

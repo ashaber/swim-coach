@@ -252,3 +252,8 @@ def test_untagged_session_on_an_event_day_defers_to_the_event():
     assert derive_workout_kind(w, _session(), [_event(w.date, "swim")]) == "race"
     assert derive_workout_kind(w, _session(kind="workout"), [_event(w.date, "swim")]) == "workout"
     assert derive_workout_kind(w, _session(), []) == "workout"
+
+
+def test_only_the_stream_reading_sports_are_worth_a_fresh_pull():
+    sports = ("bike", "xc_ski", "swim_pool", "swim_ow", "strength", "cross_train")
+    assert [s for s in sports if analysis.reads_stream(s)] == ["bike", "xc_ski"]

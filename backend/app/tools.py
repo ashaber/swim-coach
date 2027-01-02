@@ -168,7 +168,7 @@ from pydantic import ValidationError
 from swim_coach.health_vocab import BODY_REGIONS, BODY_REGION_WORDS, ONSETS, RESTRICTION_SEVERITY, RESTRICTIONS, SEVERITIES, SOURCES
 from swim_coach import fueling as fueling_module
 from swim_coach.adapt import adapt_week
-from swim_coach.analysis import analytics_for_coach, has_detailed_analyzer
+from swim_coach.analysis import analytics_for_coach, reads_stream
 from swim_coach.course_features import MAX_SPLIT_PARTS, MIN_SPLIT_PARTS
 from swim_coach.section_detail import build_section_detail
 from swim_coach.athlete_time import athlete_today
@@ -1594,9 +1594,11 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
     {
         "name": "reanalyze_workout",
         "description": (
-            "Re-run the deterministic interval analyzer over data we "
-            "ALREADY HAVE for an already-logged BIKE ride (its stored "
-            "power/grade series, or a re-parsable local raw .fit), now that "
+            "Re-run the deterministic analyzer over data we "
+            "ALREADY HAVE for an already-logged workout (its stored "
+            "series, or a re-parsable local raw .fit). On a cross-country ski "
+            "it rebuilds the terrain and efficiency block (`ski`; no targets "
+            "apply). On a BIKE ride use it when "
             "you know an interval target the .fit file itself never "
             "carried. Use this after you've done the FTP math for a "
             "structured session the athlete describes in chat (\"it was "
@@ -1609,7 +1611,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "`ftp_watts` + `pct_ftp` to have it compute the target, OR "
             "neither (it will still detect efforts on a dynamic threshold "
             "and, if a matching planned session with power targets exists, "
-            "use those). Bike rides only. This recomputes and saves the "
+            "use those). Targets are for bike rides only. This recomputes and saves the "
             "workout's analytics block in place; it does not touch the "
             "plan. If this tool reports there is NO local series and NO "
             "re-parsable raw .fit (an older synced ride on a db-backed "
@@ -1622,7 +1624,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "properties": {
                 "workout_id": {
                     "type": "string",
-                    "description": "The id (or a unique prefix) of the logged bike workout to re-analyze.",
+                    "description": "The id (or a unique prefix) of the logged bike or ski workout to re-analyze.",
                 },
                 "target_watts": {
                     "type": "number",
@@ -1744,9 +1746,9 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
     {
         "name": "pull_activity_stream",
         "description": (
-            "Go and FETCH a ride's original power/grade time-series fresh "
-            "from intervals.icu, run the CURRENT deterministic interval "
-            "analyzer over it, and cache the result. Use this (not "
+            "Go and FETCH a bike ride's or cross-country ski's original time-series fresh "
+            "from intervals.icu, run the CURRENT deterministic "
+            "analyzer over it (ride intervals, or ski terrain and efficiency), and cache the result. Use this (not "
             "reanalyze_workout) when reanalyze_workout has told you there's "
             "no local series and no re-parsable raw .fit, when you want to "
             "be certain the analysis reflects the latest analyzer on the "
@@ -1754,8 +1756,8 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "might be wrong (e.g. any cycling ride logged before the bike "
             "vs cross_train classifier fix -- this tool re-pulls and "
             "re-classifies from the fresh source, ignoring the stale local "
-            "tag, and corrects it in place once the real analysis "
-            "confirms it's a bike ride) -- it works retroactively for ANY "
+            "tag, and corrects it in place once the fresh file "
+            "shows it is a bike ride or a ski) -- it works retroactively for ANY "
             "activity still on intervals.icu, however old. "
             "reanalyze_workout re-runs over data already on our side; this "
             "one re-pulls the source of truth. Identify the ride ONE OF "
@@ -1771,14 +1773,14 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "resolution is the same as reanalyze_workout: `target_watts`, "
             "or `ftp_watts` + `pct_ftp`, or the matched planned session's "
             "structure, or nothing (dynamic detection). Only succeeds when "
-            "the FRESHLY fetched activity is really a bike ride -- a local "
+            "the FRESHLY fetched activity is really a bike ride or a cross-country ski -- a local "
             "workout's stored sport is never trusted to gate this. On "
             "success it writes the fetched series to our series cache and, "
             "when a matching local workout exists, saves the recomputed "
             "analytics onto it in place (correcting its `sport` too, if the "
             "fresh read disagreed), so routine follow-up questions hit the "
             "cache instead of re-pulling. It never returns the raw stream "
-            "-- just the compact per-effort summary. Requires the athlete "
+            "-- just the compact summary. Requires the athlete "
             "to have intervals.icu sync configured (same credentials the "
             "scheduled sync job uses); it does not take an API key."
         ),
@@ -4790,10 +4792,15 @@ def _handle_reanalyze_workout(
         # The same coach-facing view `get_workouts` renders (power curve, starts table, efforts).
         "analytics": analytics_for_coach(new_analytics, sport=workout.sport, section_notes=workout.section_notes),
     }
-    if not has_detailed_analyzer(workout.sport):
+    if workout.sport == "xc_ski" and new_analytics.ski is None:
+        result["note"] = (
+            "re-ran analysis; no terrain read: the stored series has no altitude or too little data -- "
+            "use pull_activity_stream to re-fetch the original file"
+        )
+    elif not reads_stream(workout.sport):
         result["note"] = f"re-ran analysis; no detailed analyzer for {workout.sport} yet" + (
-            " -- if this was actually a bike ride, use pull_activity_stream (re-pulls the source and "
-            "corrects the local sport tag)"
+            " -- if this was actually a bike ride or a cross-country ski, use pull_activity_stream "
+            "(re-pulls the source and corrects the local sport tag)"
             if workout.sport == "cross_train"
             else ""
         )
@@ -5207,9 +5214,9 @@ def _resolve_interval_target_watts(
 def _handle_pull_activity_stream(
     input_data: dict[str, Any], *, store: StoreInterface, slug: str
 ) -> dict[str, Any]:
-    """Re-fetch a bike ride's original `.fit` from intervals.icu, run the
-    CURRENT deterministic interval analyzer over its power/grade series, and
-    cache the result -- the "re-pull is source of truth, cache the result"
+    """Re-fetch a bike ride's or cross-country ski's original `.fit` from
+    intervals.icu, run the CURRENT deterministic analyzer for its sport over
+    the series, and cache the result -- the "re-pull is source of truth, cache the result"
     counterpart to `reanalyze_workout` (which only re-runs over data already
     on our side).
 
@@ -5380,10 +5387,10 @@ def _handle_pull_activity_stream(
 
     # This is THE authoritative sport check for this tool -- fresh, just
     # re-parsed, never the local `workout.sport` (see docstring).
-    if draft.sport != "bike":
+    if not reads_stream(draft.sport):
         return {
             "error": (
-                f"interval analysis only runs on bike rides; intervals.icu activity "
+                f"stream analysis only runs on bike rides and cross-country skis; intervals.icu activity "
                 f"{activity_id} parsed as {draft.sport!r}"
             )
         }
@@ -5419,6 +5426,13 @@ def _handle_pull_activity_stream(
             )
             workout.sport = draft.sport
             sport_corrected = True
+            # The stored row was built under the wrong sport: take what the file itself says.
+            # `discipline_override` (the athlete's own choice) is left alone.
+            workout.pauses = draft.pauses
+            workout.laps = draft.laps
+            workout.sport_detail = draft.sport_detail
+            workout.device_dynamics = draft.device_dynamics
+            workout.discipline = draft.discipline
         store.save_series(slug, workout.date, workout.sport, workout.id, draft.series)
         workout.analytics = new_analytics
         workout.kind = subject.kind

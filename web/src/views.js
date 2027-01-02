@@ -36,7 +36,7 @@ import {
   LIBRARY_SORTS, DEFAULT_LIBRARY_SORT, sortLibraryFiles, fileAddedDate, isNewFile, formatAddedLabel,
 } from './librarySort.js';
 import { expandStructure, actualPoints, sessionForWorkout, shapeChartGeometry } from './shape.js';
-import { buildCourseSectors, buildRaceEfficiency, buildFreeRide, powerCurveView, raceCurveOf, buildMtbDynamics, buildRawAnalysis, buildPacingEffort, buildMasterLaps, showsMainLapsTable, effectiveKind, kindLabel, raceStartInfo, KIND_OPTIONS, buildSwimPace, buildSwimSets } from './analysis.js';
+import { buildCourseSectors, buildRaceEfficiency, buildFreeRide, powerCurveView, raceCurveOf, buildMtbDynamics, buildSkiTerrain, buildRawAnalysis, buildPacingEffort, buildMasterLaps, showsMainLapsTable, effectiveKind, kindLabel, raceStartInfo, KIND_OPTIONS, buildSwimPace, buildSwimSets } from './analysis.js';
 import { visibleThreadMessages, COACH_ONLY, COACH_ONLY_LABEL } from './threadVisibility.js';
 import { sportHasPlannedDistance, sportCanPushToGarmin, sportUsesPace, sportDisciplines } from './sports.js';
 import {
@@ -3348,6 +3348,21 @@ function renderMtbSections(workout, selectedSector = null, mapView = null) {
   return mtb + sectors;
 }
 
+/** Cross-country ski "Terrain & efficiency"; shows only when the workout has `analytics.ski`. */
+function renderSkiSection(workout) {
+  const m = buildSkiTerrain(workout);
+  if (!m) return '';
+  return `
+    <section class="detail-section ski-terrain">
+      <h4>Terrain &amp; efficiency</h4>
+      <p>${esc(m.summary)}</p>
+      ${renderRawTable(m.terrain.columns, m.terrain.rows, undefined, 'ski-table')}
+      ${m.efficiency.map((line) => `<p>${esc(line)}</p>`).join('')}
+      ${m.climbs ? `<h5>Longest climbs</h5>${renderRawTable(m.climbs.columns, m.climbs.rows, undefined, 'ski-table')}` : ''}
+      ${m.notes.map((note) => `<p class="sub">${esc(note)}</p>`).join('')}
+    </section>`;
+}
+
 /** "Race efficiency": the lap-to-lap verdict and per-lap NP / HR / EF, first in the race analysis. */
 function renderRaceEfficiencySection(workout) {
   const re = buildRaceEfficiency(workout);
@@ -3731,6 +3746,7 @@ export function renderWorkoutDetail(workout, {
     ${renderRaceEfficiencySection(workout)}
     ${renderFreeRideSection(workout, { zoneKeyShown: shapeSection.includes(SHAPE_LEGEND_MARK) })}
     ${renderMtbSections(workout, selectedSector, mapView)}
+    ${renderSkiSection(workout)}
     ${renderPowerCurveSection(workout)}
     ${renderDetailAnalytics(workout.analytics)}
     ${renderSwimSetsSection(workout.analytics)}

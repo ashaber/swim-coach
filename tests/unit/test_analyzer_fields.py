@@ -9,6 +9,7 @@ from swim_coach.analysis import (
     BASE_FIELDS,
     BIKE_FIELDS,
     DEFAULT_ANALYZER,
+    SKI_FIELDS,
     SWIM_FIELDS,
     analytics_for_coach,
 )
@@ -28,11 +29,13 @@ def test_base_and_own_fields_are_disjoint():
     for a in _all_analyzers():
         assert not (BASE_FIELDS & a.fields), type(a).__name__
     assert not (SWIM_FIELDS & BIKE_FIELDS)
+    assert not (SKI_FIELDS & (SWIM_FIELDS | BIKE_FIELDS))
 
 
 def test_registry_owners():
     assert ANALYZERS["swim_pool"].fields == SWIM_FIELDS == ANALYZERS["swim_ow"].fields
     assert ANALYZERS["bike"].fields == BIKE_FIELDS
+    assert ANALYZERS["xc_ski"].fields == SKI_FIELDS
     assert set(get_args(Sport)) >= set(ANALYZERS)
 
 

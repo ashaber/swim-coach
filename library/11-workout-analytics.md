@@ -198,6 +198,28 @@ floor (Mateo-March et al. 2025, `reference_list.md`): fade or phase-to-phase dif
 
 Read the breakdown, not the headline number; a low score is a prompt to look at why, not a verdict.
 
+## Ski terrain and efficiency
+
+**Coach judgment:** `ski_terrain.py` splits a cross-country ski into climb, flat and descent, because whole-session pace and
+heart-rate drift mostly reflect the course. No study supports any of these values; each is an engineering default.
+
+- `GRADE_WINDOW_M = 100.0`: grade is measured over a centred 100 m of a uniform distance grid; the 30 m per-sample grade is
+  too noisy for ski data. `CLIMB_GRADE = 0.02` / `DESCENT_GRADE = -0.02`: at or beyond +2% / -2% is climb / descent.
+- `MIN_SEGMENT_M = 50.0`: a shorter stretch of one terrain joins its longer neighbour, shortest first. A 100 m minimum folded
+  real flats into the climbs around them; the split barely moves between 50 and 70 m.
+- `ASCENT_HYSTERESIS_M = 1.0`: altitude must move 1 m before it counts, matching device totals. `MIN_ALTITUDE_COVERAGE =
+  0.9`: no terrain read unless altitude covers 90% of the distance (gaps over 100 m do not count).
+- `MIN_HALF_S = 180.0`: first-half vs second-half efficiency needs 3 moving minutes of that terrain in each half.
+- `MAX_CLIMBS = 5`: only the longest climbs are listed.
+
+Efficiency is metres per heartbeat (distance / heart rate x minutes) over moving time, for flat (headline) and climb;
+descents get speed only. Heart rate lags terrain by tens of seconds, flat speed includes carry-over from descents, and snow
+and wax change glide, so compare the same venue in similar conditions.
+
+**Test:** on files from one venue, check that terrain minutes and the listed climbs match the course, that ascent is within
+a few percent of the device, and that flat metres per heartbeat is stable between similar-condition days; move a threshold
+if the split changes sharply with small changes to it.
+
 ## What's still a gap
 
 - No citation exists yet for cardiac-drift/aerobic-decoupling thresholds in
