@@ -35,6 +35,8 @@ GOALS = [
           minimum_version='one easy 30 min swim', review_on='2027-01-15'),
     _goal(id='22222222-2222-2222-2222-222222222222', level='process', parent_id=OUTCOME_ID,
           statement='Swim three times a week'),
+    _goal(id='44444444-4444-4444-4444-444444444444', level='performance', parent_id=OUTCOME_ID, status='draft',
+          statement='Hold a steady 5k', if_then=['If the pool is shut, swim the lake']),
     _goal(id='33333333-3333-3333-3333-333333333333', status='revised', statement='Old retired goal'),
 ]
 
@@ -97,7 +99,9 @@ def test_goals_card_renders_active_goals_nested_on_mobile(goals_page):
     assert 'one easy 30 min swim' in text
     assert 'Review by Jan 15, 2027' in text
     assert 'Old retired goal' not in text
-    assert card.locator('.goal-children .goal-statement').text_content() == 'Swim three times a week'
+    assert card.locator('.goal-children .goal-statement').all_text_contents() == ['Hold a steady 5k', 'Swim three times a week']
+    assert card.locator('.goal-draft').count() == 1
+    assert 'If the pool is shut, swim the lake' in text
     box = card.bounding_box()
     assert box['x'] >= 0 and box['x'] + box['width'] <= 390
 

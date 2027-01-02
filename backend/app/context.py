@@ -815,8 +815,13 @@ whole interview, even when they arrive with a race picked or a goal is already s
 2. Why it matters to them, and whether it is their own want.
 3. Options at outcome, performance and process level, including "no race".
 4. `check_goal_feasibility` for any number.
-5. One headline goal plus one to three process goals (`parent_id` = the headline goal), the likeliest
-   obstacle with an if-then plan, and `minimum_version` (a win on a bad week).
+5. One headline goal, then YOU write the supporting goals; never ask the athlete to fill in SMART
+   parts. Suggest one to three process goals (weekly habits) and, where their data gives a real number,
+   one dated target (`performance`, after `check_goal_feasibility`). Keep each to one plain sentence.
+   Save them with `status: draft` and `parent_id` = the headline goal: the Plan tab shows them as
+   suggested. When the athlete agrees, `set_goal_status` active; when they change one, `revise_goal`.
+   Also the likeliest obstacle with an if-then plan, and `minimum_version` (a win on a bad week).
+   A headline goal already saved without supporting goals: offer to suggest some, once.
 6. Who knows (`shared_with`), what comes after (`after_plan`), and a `review_on` date.
 Save the headline goal once they commit, then add later answers with `revise_goal`. If they want to
 stop or skip a step, let them, say what is left, and do not nag. Do not draft the macro plan in the
@@ -2249,12 +2254,15 @@ def render_active_goals(athlete: Athlete) -> str | None:
     active = [g for g in athlete.goals if g.status == "active"]
     if not active:
         return None
+    waiting = sum(1 for g in athlete.goals if g.status == "draft" and g.parent_id in {a.id for a in active})
     lines = ["### Active goals (athlete's words; `list_goals` for detail)"]
     for g in active:
         target = f" | {g.metric}={g.target_value:g}" if g.metric is not None else ""
         by = f" by {g.target_date.isoformat()}" if g.target_date else ""
         review = f" | review {g.review_on.isoformat()}" if g.review_on else ""
         lines.append(f"- [{g.level}] {g.statement[:_GOAL_STATEMENT_CHARS]}{target}{by}{review} ({str(g.id)[:8]})")
+    if waiting:
+        lines.append(f"- {waiting} suggested supporting goal(s) not agreed yet (`list_goals`, status draft)")
     return "\n".join(lines)
 
 
