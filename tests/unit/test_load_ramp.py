@@ -218,7 +218,7 @@ def test_season_ramp_builds_on_its_own_planned_weeks():
 def _event(day: date) -> Event:
     return Event(
         id=uuid.uuid4(), athlete_id=ATHLETE.id, name="A race", event_date=day, primary_sport="bike",
-        event_format="single_day", priority="A", target_metric="duration_min", duration_min=600, taper_shape="endurance", active=True, constraints=[],
+        event_format="single_day", priority="A", target_metric="duration_min", target_value=600, taper_shape="endurance", active=True, constraints=[],
     )
 
 
@@ -231,14 +231,14 @@ def test_check_week_reports_the_ramp_as_a_judgment_finding():
 
 
 def test_check_macro_judges_the_season_against_real_history():
-    event = _event(WEEK + timedelta(weeks=12))
+    event = _event(WEEK + timedelta(weeks=5, days=5))
     weeks = [
         MacroWeek(
-            week_start=WEEK + timedelta(weeks=i), block="base", focus="f", target_volume_m=0, is_cutback=False, load_tss=load
+            week_start=WEEK + timedelta(weeks=i), phase="base", focus="f", target_volume_m=0, is_cutback=False, load_tss=load
         )
-        for i, load in enumerate([210, 250, 800])
+        for i, load in enumerate([250, 280, 800, 250, 200, 120])
     ]
-    macro = MacroPlan(id=uuid.uuid4(), athlete_id=ATHLETE.id, event_id=event.id, created=WEEK, weeks=weeks, rationale="r")
+    macro = MacroPlan(id=uuid.uuid4(), athlete_id=ATHLETE.id, event_id=event.id, blocks=[], weeks=weeks)
     common = dict(current_ctl=40.0, recent_weekly_hours=[7.0], events=[event], today=WEEK)
     with_history = check_macro(macro, ATHLETE, weekly_training_loads=_weeks([300.0] * 18), **common)
     assert any(f.id == "load-ramp" and "800" in f.evidence for f in with_history.findings)
