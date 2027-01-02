@@ -1955,3 +1955,38 @@ view shared with the feed log (IDEA 029), which together make the race manager.
 - One bible per race reused each year (new date, same venue), or a fresh copy each time?
 
 **Related:** IDEA 021 (race-week logistics wording), 022/025 (cost), 029 (crew feed log).
+
+## IDEA 031 - Season planner: from a list of possible races to A/B/C picks that serve the goal
+
+Andrew, 2027-01-01. The goal interview (IDEA 010) and the season macro both exist; nothing helps choose the races in
+between. Not started. Tried by hand in a chat session first, and the notes below come from that.
+
+**Andrew's answers:** he starts from a list of maybes; races come in three ways (told to the coach, found by a
+research agent, repeated from past years); what decides it is family and crewing, travel/cost/work, and recovery
+between races; the result he wants is a season calendar with the reason for each race.
+
+**Flow:** collect candidates → fill in and verify facts → short goal talk → compare → pick A/B/C → save as events.
+
+**What the manual run showed:**
+- **Verify every date at the organiser's page.** Store the source link and date checked; say when a fact comes only
+  from a listing. Some race sites block automated reads, so "could not verify" must be a normal result.
+- **Deadlines matter as much as dates:** price steps, entry openings, sell-outs, lotteries.
+- **Past races are the best evidence.** Race history and how each one felt changed the A race more than any fact
+  about the events did.
+- **Ask what the athlete enjoys, not only what they want to finish.** How a race must be paced ruled one out.
+- **Compare demands, not distance:** climbing per mile against courses already raced, estimated time as a range,
+  and cutoffs.
+- **Blocked weekends** (work, family, other athletes' races) have to be first-class, with clashes shown.
+
+**Pieces to build:**
+1. A race candidate record: name, date, place, format, distance, climbing, cutoffs, entry dates and price, source,
+   last checked, status (maybe / chosen / dropped, with the reason). Kept apart from `Event` until chosen.
+2. Race history with the athlete's own words, reusing race debriefs.
+3. Deterministic checks: clashes, weeks between races, demand comparison, time estimate against cutoffs.
+4. A research agent that fills candidates within limits (region, months, sport, distance). It proposes; a person
+   confirms.
+5. On confirmation: create the events with priorities, link each to its goal, then hand over to the season macro.
+
+**Open question:** a shared family view needs one athlete's dates visible in another's plan. Decide who can see what.
+
+**Related:** IDEA 010 (goals), 018/020 (season macro, race markers), 029/030 (race manager).
