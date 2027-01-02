@@ -80,7 +80,8 @@ Long-session durability is not measured by any of these and may fall more.
 `Coach judgment:` a few light weeks after a full season are a dip, not a
 missing history. Plan toward the level the athlete sustained over the past
 half year (median weekly hours of the best 12 weeks, so one huge week can't
-set it), starting from recent weeks; the +8%/week rail is unchanged.
+set it), starting from recent weeks; the +8%/week swim rail is unchanged,
+and riding follows the load ramp rule in `36-plan-authoring-limits.md`.
 
 ## Detraining time course: swim-specific
 

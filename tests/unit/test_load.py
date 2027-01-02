@@ -30,7 +30,6 @@ from swim_coach.load import (
     TRIMP_MALE_EXPONENT,
     WELLNESS_BASELINE_ACUTE_WINDOW_DAYS,
     WELLNESS_BASELINE_CHRONIC_WINDOW_DAYS,
-    ZONE_ASSUMED_RPE,
     acute_chronic_ratio,
     compliance,
     compliance_by_load,
@@ -43,6 +42,7 @@ from swim_coach.load import (
     monotony,
     recent_tss_per_hour,
     session_load,
+    comparable_load,
     session_target_load_au,
     weekly_volume_m,
     wellness_baseline_deviation,
@@ -1601,15 +1601,12 @@ def test_compliance_ignores_non_swim_sessions_and_workouts():
 # --- compliance_by_load ----------------------------------------------------------
 
 
-def test_compliance_by_load_100_pct_when_exact_match():
+def test_compliance_by_load_is_done_over_planned():
     athlete = make_athlete()
     planned = [make_session(intensity={"zone": "Z2", "anchor": "css_pace"}, duration_min=60.0)]
     workouts = [make_workout(sport="strength", rpe=5, duration_min=60.0)]
-    # planned: 60 * ZONE_ASSUMED_RPE["Z2"]; actual (sRPE, rpe set): 60 * 5.
-    # Only equal if ZONE_ASSUMED_RPE["Z2"] == 5 -- assert against the real
-    # target function instead of hardcoding that coincidence.
     target_au = session_target_load_au(planned[0], athlete)
-    actual_au = session_load(workouts[0]).value
+    actual_au = comparable_load(workouts[0], athlete)
     result = compliance_by_load(planned, workouts, athlete)
     assert result == pytest.approx(actual_au / target_au * 100)
 
@@ -1621,7 +1618,7 @@ def test_compliance_by_load_below_100_when_under_delivered():
     ]
     workouts = [make_workout(sport="strength", rpe=3, duration_min=30.0)]
     target_au = session_target_load_au(planned[0], athlete)
-    actual_au = session_load(workouts[0]).value
+    actual_au = comparable_load(workouts[0], athlete)
     assert actual_au < target_au
     result = compliance_by_load(planned, workouts, athlete)
     assert result == pytest.approx(actual_au / target_au * 100)
@@ -1641,7 +1638,7 @@ def test_compliance_by_load_includes_non_swim_sessions_unlike_distance_complianc
     planned = [make_session(sport="strength", intensity={}, duration_min=45.0)]
     workouts = [make_workout(sport="strength", rpe=6, duration_min=45.0)]
     target_au = session_target_load_au(planned[0], athlete)
-    actual_au = session_load(workouts[0]).value
+    actual_au = comparable_load(workouts[0], athlete)
     result = compliance_by_load(planned, workouts, athlete)
     assert result == pytest.approx(actual_au / target_au * 100)
 
@@ -1675,40 +1672,22 @@ def test_compute_compliance_none_when_nothing_planned_either_path():
 # --- session_target_load_au ------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "zone,expected_rpe",
-    [
-        ("Z1", 2),
-        ("Z2", 4),
-        ("Z3", 6),
-        ("Z4", 8),
-        ("Z5", 9),
-    ],
-)
-def test_session_target_load_au_uses_zone_assumed_rpe(zone, expected_rpe):
-    athlete = make_athlete()
-    session = make_session(duration_min=60.0, intensity={"zone": zone, "anchor": "css_pace"})
-    assert ZONE_ASSUMED_RPE[zone] == expected_rpe
-    result = session_target_load_au(session, athlete)
-    assert result == pytest.approx(60.0 * expected_rpe)
+@pytest.mark.parametrize(("zone", "expected"), [("Z1", 30), ("Z2", 40), ("Z3", 50), ("Z4", 55), ("Z5", 58), (None, 40)])
+def test_planned_hour_of_riding_is_on_the_scale_of_a_done_one(zone, expected):
+    session = make_session(sport="bike", duration_min=60.0, intensity={"zone": zone, "anchor": "rpe"} if zone else {})
+    assert session_target_load_au(session, make_athlete()) == pytest.approx(expected)
 
 
-def test_session_target_load_au_no_zone_falls_back_to_flat_constant():
-    athlete = make_athlete()
-    session = make_session(duration_min=45.0, intensity={"anchor": "rpe"})
-    result = session_target_load_au(session, athlete)
-    assert result == pytest.approx(45.0 * DURATION_ONLY_ASSUMED_INTENSITY)
+@pytest.mark.parametrize(("sport", "expected"), [("swim_pool", 60), ("swim_ow", 65), ("strength", 30), ("recovery", 6)])
+def test_planned_rate_of_other_sports_ignores_the_zone(sport, expected):
+    session = make_session(sport=sport, duration_min=60.0, intensity={"zone": "Z2", "anchor": "rpe"})
+    assert session_target_load_au(session, make_athlete()) == pytest.approx(expected)
 
 
-def test_session_target_load_au_unrecognized_zone_falls_back_to_flat_constant():
-    athlete = make_athlete()
-    # Not a real zone label -- defensive, shouldn't happen given Session's
-    # own `_validate_intensity` validator, but the .get() fallback should
-    # still hold rather than raising a KeyError.
-    session = make_session(duration_min=30.0, intensity={"anchor": "rpe"})
-    session.intensity["zone"] = None
-    result = session_target_load_au(session, athlete)
-    assert result == pytest.approx(30.0 * DURATION_ONLY_ASSUMED_INTENSITY)
+def test_a_session_done_as_rated_compares_as_100_percent():
+    planned = [make_session(sport="bike", duration_min=60.0, intensity={"zone": "Z2", "anchor": "rpe"})]
+    done = [make_workout(sport="bike", rpe=4, duration_min=60.0)]
+    assert compliance_by_load(planned, done, make_athlete()) == pytest.approx(100.0)
 
 
 def test_session_target_load_au_always_positive():
@@ -1724,7 +1703,7 @@ def test_session_target_load_au_always_positive():
 # --- threshold-history build: load.py behavior is completely unchanged -----
 
 
-def test_recent_tss_per_hour_computes_median_ratio_over_the_trailing_window():
+def test_recent_tss_per_hour_is_total_load_over_total_hours():
     # engine/red-team-taper-gate: plan_check.check_macro's estimate for an
     # hours-only MacroWeek. sRPE tier (`duration_min * rpe`) with no
     # lthr_bpm set is a no-op refinement, so the ratio is exactly
@@ -1736,7 +1715,14 @@ def test_recent_tss_per_hour_computes_median_ratio_over_the_trailing_window():
         make_workout(date=date(2026, 7, 20), duration_min=90.0, rpe=8),  # 480 AU/h
     ]
     rate = recent_tss_per_hour(workouts, as_of, athlete=make_athlete())
-    assert rate == pytest.approx(360.0)  # median of [240, 360, 480]
+    assert rate == pytest.approx(400.0)  # (360 + 120 + 720) over 3 hours: long sessions weigh more
+
+
+def test_recent_tss_per_hour_leaves_recovery_entries_out():
+    as_of = date(2026, 7, 20)
+    ride = make_workout(date=as_of, duration_min=60.0, rpe=6)
+    stretch = make_workout(date=as_of, sport="recovery", distance_m=0, duration_min=60.0, rpe=1)
+    assert recent_tss_per_hour([ride, stretch], as_of, athlete=make_athlete()) == pytest.approx(360.0)
 
 
 def test_recent_tss_per_hour_ignores_workouts_outside_the_lookback_window():

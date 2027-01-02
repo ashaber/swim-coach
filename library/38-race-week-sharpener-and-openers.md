@@ -100,16 +100,14 @@ program it as separate standing starts followed by separate VO2 intervals;
 that rehearses two unrelated things and never the transition from the launch
 into sustainable race effort.
 
-## The +8%/week ramp rail in a race week
+## The load ramp rule in a race week
 
-**`Coach judgment:`** The +8%/week minutes ramp rail in
-`03-periodization.md` is a build-phase rule. In a race week the race days
-and their warm-ups inflate weekly minutes even though the training stress is
-low, so the rail can fire on a week that is not a real ramp. The coach
-should still surface the finding, but treat it as low-signal for a race week
-and say so plainly rather than rewriting a sound taper to satisfy it. A
-load-based (TSS) bike rail that ignores warm-up and race minutes is a future
-idea, not built; `plan_check` behaviour is unchanged.
+**`Coach judgment:`** Races and race-day warm-ups are never counted by the
+load ramp rule for riding (`36-plan-authoring-limits.md`, "Load ramp
+guardrail"), in the plan or in the history it compares with. So a race week
+is judged on its training only, and a taper never needs rewriting because the
+race made the week look big. The base is the biggest of the last four weeks,
+so the week after a taper is not flagged for returning to normal.
 
 ## Writing starts and technical-course reps
 

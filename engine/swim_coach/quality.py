@@ -47,7 +47,7 @@ from __future__ import annotations
 
 from swim_coach.analytics import CARDIAC_DRIFT_FLAG_PCT
 from swim_coach.execution_score import intensity_match, workout_execution_score
-from swim_coach.load import session_load, session_target_load_au
+from swim_coach.load import comparable_load, session_target_load_au
 from swim_coach.models import Athlete, Session, Workout, WorkoutAnalytics, WorkoutQuality
 from swim_coach.session_lookup import candidates_on
 
@@ -218,25 +218,15 @@ def workout_quality(workout: Workout, session: Session | None, *, athlete: Athle
 
     `athlete` (keyword-only, required) -- new in this build, alongside
     `load_delta_pct` -- is `session_target_load_au`'s required parameter and
-    supplies `session_load`'s `sex`/`css_pace_s_per_100m` context for its
-    pace-based (tier 3) fallback. **Known, deliberate limitation**: this
-    function has no access to this athlete's full workout/wellness history
-    (it only ever sees the one `workout` being interpreted), so it can never
-    supply `session_load`'s `hr_max`/`hr_rest` kwargs -- tier 2 (HR-based
-    TRIMP) is unreachable from here even when the workout has HR data,
-    falling through to tier 3 (pace) or tier 4 (duration-only) instead.
-    Callers that need the full-fidelity actual load for other purposes
-    (e.g. `daily_loads`) should keep calling `session_load` directly with
-    real history; `load_delta_pct` here is a best-effort per-workout
-    validation signal, not a replacement for that.
+    supplies the thresholds `comparable_load` needs. This function sees one workout, not the history
+    HR-based load needs, so `load_delta_pct` is a best-effort signal on the planned scale.
 
     `load_delta_pct` is `None` whenever `matched=False` (nothing to compare
     against), same convention as `distance_delta_pct`/`duration_delta_pct`.
     When matched, it's `(actual - target) / target * 100` rounded to one
     decimal, where `target = session_target_load_au(session, athlete)`
     (always `> 0`, so no zero-division guard is needed) and
-    `actual = session_load(workout, sex=athlete.sex,
-    css_pace_s_per_100m=athlete.css_pace_s_per_100m).value`. Purely
+    `actual = comparable_load(workout, athlete)`. Purely
     informational -- see `cli.py`'s `validate-load-model` diagnostic for
     the aggregate view across an athlete's history, and this module's
     docstring / `library/17-wellness-load-integration.md`'s "Recommendation,
@@ -263,12 +253,7 @@ def workout_quality(workout: Workout, session: Session | None, *, athlete: Athle
     )
 
     target_load_au = session_target_load_au(session, athlete)
-    actual_load_au = session_load(
-        workout,
-        sex=athlete.sex,
-        css_pace_s_per_100m=athlete.css_pace_s_per_100m,
-        ftp_watts=athlete.ftp_watts,
-    ).value
+    actual_load_au = comparable_load(workout, athlete)
     load_delta_pct = round((actual_load_au - target_load_au) / target_load_au * 100, 1)
 
     quality_summary = _quality_summary(workout.analytics) if workout.analytics is not None else None

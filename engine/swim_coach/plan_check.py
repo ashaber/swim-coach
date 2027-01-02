@@ -55,6 +55,7 @@ from typing import Literal
 from swim_coach.adapt import SINGLE_SESSION_STEP_CAP
 from swim_coach.event_groups import planning_targets
 from swim_coach.feasibility import FeasibilityHistory, goal_feasibility
+from swim_coach.load_ramp import RampContext, RampFlag, season_ramp_flag, week_ramp_flags
 from swim_coach.load import CTL_TIME_CONSTANT_DAYS, ATL_TIME_CONSTANT_DAYS, session_target_load_au
 from swim_coach.models import (
     Athlete,
@@ -315,7 +316,7 @@ POLARIZED_MAX_HARD_SESSION_FRACTION = 1.0 / 3.0
 HARD_MIN_ZONE_RANK = 4  # Z4+ is hard here; `plan._BIKE_HARD_MIN_ZONE_RANK` is 3 for its bike-only guardrails
 
 
-def _is_hard_session(session: Session, race_dates: frozenset[date] = frozenset()) -> bool:
+def is_hard_session(session: Session, race_dates: frozenset[date] = frozenset()) -> bool:
     """A session counts as "hard" for the polarization check if it's planned at Z4/Z5, any sport
     (library/24, Seiler polarized distribution). NOTE: `plan._session_is_hard_bike` uses a wider
     Z3-Z5 threshold for its bike-only hard-day guardrails; the two intentionally keep their own
@@ -503,6 +504,7 @@ def check_macro(
     current_atl: float | None = None,
     recent_weekly_hours: list[float],
     recent_tss_per_hour: float | None = None,
+    weekly_training_loads: dict[date, float] | None = None,
     events: list[Event],
     today: date,
 ) -> PlanCheckReport:
@@ -521,7 +523,7 @@ def check_macro(
     `recent_weekly_hours`: the athlete's actual weekly training hours over
     (nominally) the trailing ~12 weeks, most-recent-last or in any order --
     only `max()` is read.
-    `recent_tss_per_hour`: the athlete's own real median AU/hour over her
+    `recent_tss_per_hour`: the athlete's own real AU/hour over her
     trailing logged history (`load.recent_tss_per_hour`), used ONLY to
     estimate a week's load when the coach set `hours` but not `load_tss` --
     see `_spread_weekly_tss_to_daily`. `None` (the default -- every
@@ -532,6 +534,9 @@ def check_macro(
     be silently projected as ZERO load, so a 1-week and a 2-week hours-only
     taper decayed to the identical fake race-day TSB regardless of taper
     length.
+    `weekly_training_loads`: the athlete's real load per Monday
+    (`load_ramp.build_ramp_context`); without it the season's load ramp is not
+    checked.
     `events`: every `Event` this athlete has on file (active and inactive);
     only `active=True` events are checked.
     `today`: the date this check is run as-of.
@@ -586,6 +591,7 @@ def check_macro(
 
     findings.extend(_check_uncovered_weeks(weeks, active_events, plan_start, plan_end_exclusive))
     findings.extend(_check_ctl_ramp(weeks, athlete, today))
+    findings.extend(_check_season_load_ramp(weeks, active_events, weekly_training_loads, recent_tss_per_hour, today))
     findings.extend(_check_recovery_cadence(weeks, athlete))
     taper_too_long_findings = _check_taper_too_long(weeks, target_events)
     taper_too_long_event_ids = frozenset(
@@ -1339,9 +1345,10 @@ def check_week(
     recent_weeks: list[WeekPlan],
     events: list[Event] | None = None,
     progression: ProgressionInputs | None = None,
+    ramp: RampContext | None = None,
 ) -> PlanCheckReport:
     """Red-team one coach-authored WEEK of real `Session`s against its
-    macro row and recent history. Never raises. `+8%` volume / `+15%`
+    macro row and recent history. Never raises. `+8%` swim volume / `+15%`
     long-swim flags are `requires_athlete_confirmation` advisories (id
     prefix `confirm-`), never clamps -- CLAUDE.md's safety rail already
     requires explicit athlete confirmation past these thresholds; this
@@ -1353,7 +1360,9 @@ def check_week(
     low-severity `authoring` finding asking for `kind`. Each finding carries a `category`:
     `authoring` = mechanical step-tree defects the coach can fix itself; everything else, and
     every `confirm-*` safety rail, is `judgment`. `progression`: when given, the week's
-    `progression-*` / `unplanned-*` findings (`progression_check`) join the others before ranking."""
+    `progression-*` / `unplanned-*` findings (`progression_check`) join the
+    others before ranking. `ramp`: the athlete's real recent load; when given, `load_ramp` judges how
+    fast riding and skiing grow."""
     findings: list[PlanCheckFinding] = []
     race_dates = frozenset(e.event_date for e in events or [])
 
@@ -1377,16 +1386,8 @@ def check_week(
 
     bike_sessions = [s for s in week.sessions if s.sport == "bike"]
     if bike_sessions:
-        prev_bike_volume = None
-        if recent_weeks:
-            last = recent_weeks[-1]
-            last_bike = [s for s in last.sessions if s.sport == "bike"]
-            if last_bike:
-                prev_bike_volume = sum(s.duration_min for s in last_bike)
         for i, warning in enumerate(
-            evaluate_week_realism(
-                week.sessions, prev_week_bike_volume_min=prev_bike_volume, race_dates=race_dates
-            )
+            evaluate_week_realism(week.sessions, race_dates=race_dates)
         ):
             findings.append(
                 PlanCheckFinding(
@@ -1399,7 +1400,7 @@ def check_week(
             )
 
     if week.sessions:
-        hard_count = sum(1 for s in week.sessions if _is_hard_session(s, race_dates))
+        hard_count = sum(1 for s in week.sessions if is_hard_session(s, race_dates))
         fraction = hard_count / len(week.sessions)
         if fraction > POLARIZED_MAX_HARD_SESSION_FRACTION:
             findings.append(
@@ -1416,6 +1417,13 @@ def check_week(
             )
 
     findings.extend(_check_week_volume_confirmation(week, recent_weeks))
+    if ramp is not None and week.sessions:
+        first = min(s.date for s in week.sessions)
+        flags = week_ramp_flags(
+            week.sessions, first - timedelta(days=first.weekday()), athlete, ramp,
+            is_hard=lambda s: is_hard_session(s, race_dates), race_dates=race_dates,
+        )
+        findings.extend(_ramp_finding(f) for f in flags)
     authoring: list[PlanCheckFinding] = []
     authoring.extend(_check_prose_only_pushable(week))
     authoring.extend(_check_bike_swim_basis(week))
@@ -1531,6 +1539,34 @@ def _check_prose_only_pushable(week: WeekPlan) -> list[PlanCheckFinding]:
             fix="Author `structured` (the step tree) alongside `structure` for each, via patch_week_plan session_overrides.",
         )
     ]
+
+
+def _ramp_finding(flag: RampFlag) -> PlanCheckFinding:
+    return PlanCheckFinding(
+        id=flag.id, severity=flag.severity, evidence=flag.evidence, consequence=flag.consequence, fix=flag.fix
+    )
+
+
+def _check_season_load_ramp(
+    weeks: list[MacroWeek], events: list[Event], history: dict[date, float] | None,
+    recent_tss_per_hour: float | None, today: date,
+) -> list[PlanCheckFinding]:
+    """`load_ramp` over the season table, from the current week on. Bike-target plans only (swim volume
+    has its own rail). Skipped without history, or from the first week with no usable load."""
+    if not history or not any(e.primary_sport == "bike" for e in events):
+        return []
+    planned: dict[date, float] = {}
+    for week in weeks:
+        if week.week_start + timedelta(days=6) < today:
+            continue
+        load = week.load_tss
+        if load is None and week.hours is not None and recent_tss_per_hour is not None:
+            load = week.hours * recent_tss_per_hour
+        if load is None:
+            break
+        planned[week.week_start] = load
+    flag = season_ramp_flag(planned, history)
+    return [] if flag is None else [_ramp_finding(flag)]
 
 
 def _check_week_volume_confirmation(

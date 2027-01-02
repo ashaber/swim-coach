@@ -198,17 +198,6 @@ def test_realism_flags_back_to_back_hard_days():
     assert any("back-to-back" in w.lower() or "consecutive" in w.lower() for w in warnings_out)
 
 
-def test_realism_flags_weekly_volume_jump_beyond_8pct():
-    sessions = [_mk_session(0, "bike", "Z2"), _mk_session(3, "bike", "Z2")]  # 120 min
-    warnings_out = evaluate_week_realism(sessions, prev_week_bike_volume_min=100.0)
-    assert any("%" in w and ("+" in w or "over" in w) for w in warnings_out)
-
-
-def test_realism_no_volume_warning_within_8pct():
-    sessions = [_mk_session(0, "bike", "Z2")]  # 60 min
-    assert evaluate_week_realism(sessions, prev_week_bike_volume_min=100.0) == []
-
-
 # ===========================================================================
 # Defect 4 -- strength after the interval session
 # ===========================================================================

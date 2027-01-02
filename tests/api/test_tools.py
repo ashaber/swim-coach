@@ -32,6 +32,7 @@ from swim_coach.models import (
 )
 from swim_coach import fueling as fueling_module
 from swim_coach.plan import SESSION_ADJUSTMENT_INCREASE_CAP_PCT, generate_week, scaffold_macro
+from swim_coach.load_ramp import RampContext
 from swim_coach.store import FileStore
 
 from app.tools import (
@@ -5168,6 +5169,27 @@ def test_patch_week_plan_in_schema_and_handlers(athletes_dir) -> None:
     assert "patch_week_plan" in handlers
 
 
+def test_patch_week_plan_judges_the_ramp_against_training_really_done(athletes_dir, run_tag, monkeypatch) -> None:
+    store = FileStore(base_dir=athletes_dir)
+    handlers = build_tool_handlers(store, slug="renee", expert_mode=False)
+    iso_week, _macro = _bike_macro_via_tools(handlers, store, run_tag, "PatchRamp")
+    _seed_generated_week(athletes_dir, iso_week)
+    ride = next(s for s in store.load_week("renee", iso_week).sessions if s.sport == "bike")
+    change = {"iso_week": iso_week, "session_overrides": [{"date": ride.date.isoformat(), "sport": "bike", "duration_min": 420}]}
+    light = RampContext(weekly_loads={ride.date - timedelta(days=ride.date.weekday() + 7): 60.0}, longest_ride_min=60.0)
+
+    monkeypatch.setattr("app.tools.build_ramp_context", lambda *a, **k: light)
+    warned = " ".join(handlers["patch_week_plan"](change)["planning_warnings"])
+    assert "training load" in warned and "explicit athlete confirmation" in warned
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("no history")
+
+    monkeypatch.setattr("app.tools.build_ramp_context", broken)
+    result = handlers["patch_week_plan"](change)
+    assert "error" not in result and "could not run" in " ".join(result["planning_warnings"])
+
+
 def test_patch_week_plan_realism_guardrail_flags_ramp_over_prior_week(athletes_dir, run_tag) -> None:
     store = FileStore(base_dir=athletes_dir)
     handlers = build_tool_handlers(store, slug="renee", expert_mode=False)
@@ -5185,9 +5207,7 @@ def test_patch_week_plan_realism_guardrail_flags_ramp_over_prior_week(athletes_d
     ]
     assert free_dates
 
-    # Push a large amount of extra hard bike volume onto every free day --
-    # well past the +8%/week ramp cap over the week's own pre-patch bike
-    # volume.
+    # Push a large amount of extra hard bike volume onto every free day.
     overrides = [
         {
             "date": d,

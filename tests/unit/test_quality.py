@@ -13,7 +13,7 @@ from datetime import date
 import pytest
 
 from swim_coach.analytics import CARDIAC_DRIFT_FLAG_PCT
-from swim_coach.load import DURATION_ONLY_ASSUMED_INTENSITY, ZONE_ASSUMED_RPE, session_target_load_au
+from swim_coach.load import comparable_load, session_target_load_au
 from swim_coach.quality import match_workout_to_session, workout_quality
 from swim_coach.models import Athlete, Session, Workout, WorkoutAnalytics
 
@@ -227,26 +227,23 @@ def test_workout_quality_load_delta_pct_matches_direct_function_calls():
     result = workout_quality(workout, session, athlete=athlete)
 
     target = session_target_load_au(session, athlete)
-    assert target == pytest.approx(60.0 * ZONE_ASSUMED_RPE["Z3"])
-    expected_actual = workout.duration_min * workout.rpe  # tier-1 sRPE, rpe is set
+    expected_actual = comparable_load(workout, athlete)
     expected_delta = round((expected_actual - target) / target * 100, 1)
     assert result.load_delta_pct == pytest.approx(expected_delta)
 
 
 def test_workout_quality_load_delta_pct_zero_when_actual_matches_target():
     athlete = make_athlete()
-    # No zone on the session -> target falls back to the flat constant,
-    # same one `session_load`'s own duration-only tier uses -- rpe chosen
-    # to match it exactly so actual == target.
+    # No zone planned and no rating logged: both sides use the same easy-session rate.
     session = make_session(duration_min=60.0, intensity={"anchor": "rpe"})
-    workout = make_workout(duration_min=60.0, rpe=DURATION_ONLY_ASSUMED_INTENSITY)
+    workout = make_workout(duration_min=60.0, rpe=None)
     result = workout_quality(workout, session, athlete=athlete)
     assert result.load_delta_pct == pytest.approx(0.0)
 
 
 def test_workout_quality_load_delta_pct_negative_when_actual_under_target():
     athlete = make_athlete()
-    session = make_session(duration_min=60.0, intensity={"zone": "Z5", "anchor": "css_pace"})
-    workout = make_workout(duration_min=60.0, rpe=3)
+    session = make_session(duration_min=60.0, intensity={"zone": "Z5", "anchor": "css_pace"}, sport="bike")
+    workout = make_workout(duration_min=60.0, rpe=3, sport="bike")
     result = workout_quality(workout, session, athlete=athlete)
     assert result.load_delta_pct < 0

@@ -340,7 +340,7 @@ def test_sequence_comparison_flags_back_to_back_hard_and_strength_before_long():
 
 
 def test_sequence_morning_tsb_uses_the_previous_days_load():
-    week = _week([_session(0, "Z5", 60), _session(1, "Z5", 60)])
+    week = _week([_session(0, "Z5", 120), _session(1, "Z5", 60)])
     result = compare_week_sequences({"w": week, "same": week}, _athlete(), current_ctl=50.0, current_atl=60.0)
     metrics = result.candidates["w"]
     assert metrics.hard_morning_tsb[START] == pytest.approx(-10.0)

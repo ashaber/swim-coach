@@ -142,7 +142,7 @@ the plan" and persisted it unchanged). `keep_as_is` on a HIGH-severity
 finding additionally needs `athlete_words`, the same pattern
 `author_week_plan` already uses below. `author_week_plan`'s confirm step keeps
 the one hard stop CLAUDE.md's safety rail requires: a `confirm-*` finding
-(weekly volume +8%, long-swim step +15%) needs the athlete's own words in
+(swim volume +8%, long-swim step +15%, a big load or long-ride jump) needs the athlete's own words in
 `athlete_confirmations`, or nothing is written. `propose_adaptation` is now
 ADVISORY ONLY -- it
 hands the coach numbers to inform an `author_week_plan` draft, rather than
@@ -176,6 +176,7 @@ from swim_coach.event_groups import disband_group, effective_target, find_event,
 from swim_coach.formatting import duration_min_for_distance
 from swim_coach.canonical_laps import build_canonical_laps
 from swim_coach.gps_laps import GpsLapMetrics, analyze_laps
+from swim_coach.load_ramp import RampContext, build_ramp_context, season_weekly_loads, week_ramp_flags
 from swim_coach.load import (
     ctl_atl_tsb_series,
     daily_loads,
@@ -227,7 +228,7 @@ from swim_coach.models import (
     WorkoutStructure,
 )
 from swim_coach.ow_session_templates import build_ow_session
-from swim_coach.plan_check import check_macro, check_week, prose_only_pushable_sessions, swim_basis_steps
+from swim_coach.plan_check import check_macro, check_week, is_hard_session, prose_only_pushable_sessions, swim_basis_steps
 from swim_coach.plan import (
     SESSION_ADJUSTMENT_INCREASE_CAP_PCT,
     WEEKLY_VOLUME_RAMP_CAP,
@@ -2464,8 +2465,9 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "`confirm: true` and this draft_id once they agree -- never "
             "pass confirm=true on the first call for a given request. "
             "**Safety rail (CLAUDE.md, the one hard stop this build keeps):** "
-            "if the report includes a `confirm-*` finding (weekly volume "
-            "+8%, long-swim step +15%), the confirm call MUST also include "
+            "if the report includes a `confirm-*` finding (swim volume "
+            "+8%, long-swim step +15%, or a big jump in riding load or "
+            "longest ride), the confirm call MUST also include "
             "`athlete_confirmations` with the athlete's OWN WORDS for each "
             "one, or the confirm is refused and nothing is written."
         ),
@@ -2521,7 +2523,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                     "description": (
                         "Required WITH confirm:true whenever the draft call's report included a "
                         "requires-athlete-confirmation finding (id starting 'confirm-' -- CLAUDE.md's "
-                        "safety rail: +8%/week volume, +15% long-swim step). One entry per such "
+                        "safety rail: swim volume, long-swim step, or a big load / long-ride jump). One entry per such "
                         "finding id, carrying the OWN WORDS of whoever is actually confirming it -- "
                         "the athlete themselves, or, in a coach-mode session, their human coach "
                         "confirming on the athlete's behalf (WHO confirmed is recorded automatically "
@@ -2624,8 +2626,8 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "Draft-then-confirm: "
             "`confirm` defaults to false, only computing and returning the "
             "candidate patched week (plus any realism `planning_warnings`, "
-            "e.g. an `add`-ed session pushing bike volume past the +8%/week "
-            "rail or past the hard-bike-day ceiling) as JSON with "
+            "e.g. an `add`-ed session pushing the week's load well past recent "
+            "training or past the hard-bike-day ceiling) as JSON with "
             "`\"persisted\": false` -- it does NOT call save_week. Show "
             "this to the athlete and get their explicit agreement before "
             "calling again with `confirm: true`; never pass confirm=true on "
@@ -6079,6 +6081,43 @@ def _safe_realism(sessions: Any, **kwargs: Any) -> list[str]:
     return [*warnings, *_structured_gap_warnings(sessions)]
 
 
+def _ramp_context(store: StoreInterface, slug: str, athlete: Athlete, iso_week: str) -> RampContext | None:
+    """The athlete's real recent load for `load_ramp`, or None (logged) when it can't be read: the ramp
+    check is advice and must never stop a plan being written."""
+    try:
+        week_start, _error = _parse_iso_week_start(iso_week)
+        return build_ramp_context(
+            store.list_workouts(slug), athlete, store.list_wellness(slug), week_start=week_start,
+            today=athlete_today(athlete), previous_week=store.load_week(slug, iso_week_str(week_start - timedelta(days=7))),
+        )
+    except Exception:  # noqa: BLE001
+        log.error("optional step failed", step="load ramp context", exc_info=True)
+        return None
+
+
+_RAMP_UNAVAILABLE = (
+    "The load ramp check could not run (an internal problem, logged), so how fast training grows was NOT "
+    "checked -- review it yourself before telling the athlete the plan is sound."
+)
+
+
+def _ramp_warnings(store: StoreInterface, slug: str, athlete: Athlete, week: WeekPlan) -> list[str]:
+    """`load_ramp` for an edited week, as planning warnings (`check_week` gives the same flags as findings)."""
+    context = _ramp_context(store, slug, athlete, week.iso_week)
+    if context is None:
+        return [_RAMP_UNAVAILABLE]
+    week_start, _error = _parse_iso_week_start(week.iso_week)
+    race_dates = frozenset(e.event_date for e in _events_for_check(store, slug) or [])
+    flags = week_ramp_flags(
+        week.sessions, week_start, athlete, context,
+        is_hard=lambda s: is_hard_session(s, race_dates), race_dates=race_dates,
+    )
+    return [
+        f"{flag.evidence} {flag.fix}" + (" Needs explicit athlete confirmation." if flag.id.startswith("confirm-") else "")
+        for flag in flags
+    ]
+
+
 def _structured_gap_warnings(sessions: Any) -> list[str]:
     """Advisory, same finding `check_week` raises: Garmin-pushable sessions with prose but no `structured`
     workout can't be pushed and the analyzer can't match their reps. Never blocks the write."""
@@ -7168,12 +7207,9 @@ def _handle_patch_week_plan(input_data: dict[str, Any], *, store: StoreInterface
     agreement gate rather than direct-persisting like `reschedule_session`'s
     single-field move does.
 
-    Also re-runs `evaluate_week_realism` against the candidate's own
-    session list, feeding in the PRE-patch week's own bike volume as
-    `prev_week_bike_volume_min` -- so a patch that pushes this week's own
-    bike volume up more than the +8%/week rail, or that (via `add` mode)
-    appends a hard bike day past the realistic ceiling, still gets flagged,
-    never silently clamped.
+    Also re-runs `evaluate_week_realism` and the load-ramp check (`_ramp_warnings`, against what the
+    athlete really did) on the patched week, so a patch that grows training fast or appends a hard
+    bike day past the realistic ceiling is flagged, never silently clamped.
     """
     iso_week = input_data.get("iso_week")
     if not iso_week:
@@ -7231,14 +7267,9 @@ def _handle_patch_week_plan(input_data: dict[str, Any], *, store: StoreInterface
     if override_error is not None:
         return {"error": override_error}
 
-    prev_bike_min = sum(
-        s.duration_min
-        for s in week.sessions
-        if counts_toward_bike_ramp(s)
-    )
-    candidate.planning_warnings = _safe_realism(
-        candidate.sessions, prev_week_bike_volume_min=prev_bike_min or None
-    )
+    candidate.planning_warnings = [
+        *_safe_realism(candidate.sessions), *_ramp_warnings(store, slug, athlete, candidate),
+    ]
     if override_notes:
         candidate.planning_warnings = list(candidate.planning_warnings) + override_notes
 
@@ -7601,9 +7632,8 @@ def _handle_merge_week_plan(
     no-op merge -- round-trips the current plan unchanged. Draft-then-
     confirm, matching every other plan-editing tool here: `confirm`
     defaults to False (preview only, `"persisted": false`); `confirm=True`
-    persists via `store.save_week`. Also re-runs `evaluate_week_realism`
-    against the merged result, feeding in the PRE-merge week's own bike
-    volume as `prev_week_bike_volume_min`, same as `patch_week_plan`.
+    persists via `store.save_week`. Also re-runs the realism and
+    load-ramp checks, same as `patch_week_plan`.
     """
     iso_week = input_data.get("iso_week")
     if not iso_week:
@@ -7719,14 +7749,9 @@ def _handle_merge_week_plan(
             {"date": key[0].isoformat(), "sport": key[1], "status": status}
         )
 
-    prev_bike_min = sum(
-        s.duration_min
-        for s in current.sessions
-        if counts_toward_bike_ramp(s)
-    )
-    merged.planning_warnings = _safe_realism(
-        merged.sessions, prev_week_bike_volume_min=prev_bike_min or None
-    )
+    merged.planning_warnings = [
+        *_safe_realism(merged.sessions), *_ramp_warnings(store, slug, athlete, merged),
+    ]
 
     confirm = bool(input_data.get("confirm", False))
     response: dict[str, Any] = {
@@ -8844,6 +8869,7 @@ def _handle_author_macro_plan(
         current_atl=current_atl,
         recent_weekly_hours=hours_history,
         recent_tss_per_hour=tss_per_hour,
+        weekly_training_loads=season_weekly_loads(workouts, athlete, wellness, today),
         events=events,
         today=today,
     )
@@ -9185,6 +9211,7 @@ def _handle_author_week_plan(
 
     report = check_week(
         candidate, macro_week, athlete, recent_weeks=recent_weeks, events=_events_for_check(store, slug),
+        ramp=_ramp_context(store, slug, athlete, iso_week),
         **_progression_kwargs(store, slug, athlete, candidate, enabled=progression),
     )
 
@@ -9400,6 +9427,7 @@ def _handle_check_plan(
         current_atl=current_atl,
         recent_weekly_hours=hours_history,
         recent_tss_per_hour=tss_per_hour,
+        weekly_training_loads=season_weekly_loads(workouts, athlete, wellness, today),
         events=events,
         today=today,
     )
@@ -9428,6 +9456,7 @@ def _handle_check_plan(
             recent_weeks = [prev_week] if prev_week is not None else []
             week_report = check_week(
                 week, macro_week, athlete, recent_weeks=recent_weeks, events=_events_for_check(store, slug),
+                ramp=_ramp_context(store, slug, athlete, iso_week),
                 **_progression_kwargs(store, slug, athlete, week, enabled=progression),
             )
             response["week"] = {"iso_week": iso_week, **week_report.to_dict()}

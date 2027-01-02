@@ -779,7 +779,7 @@ raw research input, not itself citable).
   **youth** swimmers, with a wide confidence interval whose lower bound sits
   at ~1.0 (marginal significance). ACWR methodology is broadly criticized;
   treat as weak evidence.
-- **✓ Garmin-RunSafe running-health cohort** — "How much running is too much?
+- **✓ Frandsen et al. (2025), Garmin-RunSafe running-health cohort** — "How much running is too much?
   Identifying high-risk running sessions in a 5200-person cohort study" —
   *British Journal of Sports Medicine* (2025/26). Injury risk rose when a
   single session exceeded ~10% of the longest run in the prior 30 days;

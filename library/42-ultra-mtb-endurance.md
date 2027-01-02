@@ -116,9 +116,9 @@ FTP is flat, the approach is working; if retained power does not move after ~12 
 ## 5. Long-ride progression, recovery and taper (UNREVIEWED)
 
 `Coach judgment:` no study gives long-ride length or back-to-back-day structures for 6-24 h MTB.
-Use `31-multi-race-season-periodization.md` for how several races share a season and keep the
-engine's +8% weekly and +15% long-ride rails. The athlete's bike-minute swings are route-driven,
-so judge ramp by TSS where possible.
+Use `31-multi-race-season-periodization.md` for how several races share a season and the
+load ramp rule in `36-plan-authoring-limits.md` (load, not hours; longest ride up to +50% on the past
+6 weeks; easy days after a ride holding over half the week's load).
 
 **[EVIDENCE: cycling]** The one training description of an elite ultra-cycling group (Manunzio et
 al. (2016)) is a threshold-weighted distribution (about 63/28/9% across three zones) for four RAAM

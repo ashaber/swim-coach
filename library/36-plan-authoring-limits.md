@@ -54,6 +54,48 @@ recovery-speed picture above, not itself a ramp-rate trial result.
 recovery-week change, that's a real signal the cadence choice is working
 for her specifically, not just a population default.
 
+## Load ramp guardrail
+
+Used for riding and skiing by `engine/swim_coach/load_ramp.py`. It replaced
++8%/week on bike minutes. Swimming keeps its distance rails (`03`, `06`).
+
+`[ADAPTED: running] Confidence: low.` Weekly percentage rules have little
+support: `Buist et al. (2008)` found the same injury rate with a 10%-rule
+programme as with a faster one (20.8% vs 20.3%), and `Frandsen et al. (2025)`
+found no link for week-to-week change in 5,200 runners but a clear one for a
+single run longer than the past 30 days' longest. Running has impact that
+cycling lacks, and no cycling trial of ramp rates was found. **Test:** if
+weeks inside the limits are regularly followed by missed hard sessions, the
+steps are too large for this athlete.
+
+`Coach judgment:` every number below.
+
+- **Load, not hours**, against what was really done. Races, race warm-ups,
+  recovery sessions and swims are left out. The base is the biggest of the
+  last 4 weeks, so a recovery week never lowers it.
+- **Below the sustained level** (median of the best 12 weeks in half a year):
+  up to +25% a week. **Above it:** up to +15%.
+- **First week back:** up to 70% of the sustained level when the last
+  near-normal week was at most 8 weeks ago, else 35% (`35`). Only when healthy.
+- **Athlete's own yes:** past 1.5x the base.
+- **Longest ride:** flagged past +50% on the longest in 6 weeks (and over 2 h),
+  a yes needed past 2x.
+- **A ride over half the week's load** (and at least 2.5 h): no hard session in
+  the next 2 days. TrainerRoad staff describe a link between such rides and
+  skipping the next hard workout; it is a correlation in vendor data, known
+  here only through forum posts. Move the hard session, keep the ride.
+- **One increase at a time:** not longest ride and hard minutes together.
+
+## Planned load per hour
+
+`Coach judgment:` a planned hour costs about 30 (Z1), 40 (Z2), 50 (Z3), 55
+(Z4) or 58 (Z5) on the scale where an hour at threshold is 100; pool swims 60,
+open water 65, strength 30, recovery 6. These are whole-session figures, so a
+Z4 day includes its easy minutes. They come from matched planned and completed
+sessions of a small number of athletes (Z2 n = 17, Z4 n = 11, the rest fewer).
+**Test:** the median of completed over planned load should sit near 1 by zone;
+re-tune when more than 20 sessions in a zone say otherwise.
+
 ## Realistic progression rates: diminishing returns, no numeric ceiling
 
 **No numeric W/kg (or CTL/FTP-%) ceiling is evidence-backed for a trained

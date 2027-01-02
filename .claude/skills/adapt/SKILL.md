@@ -102,8 +102,8 @@ describes:
   consequence, fix — and get an explicit accept-or-decline **with a
   reason** for each. Declining is legitimate; don't manufacture a change
   just because a finding exists.
-- **Never loosen a `confirm-*` finding without it** — the +8%/week volume
-  and +15% long-swim-step safety rails (CLAUDE.md) require an explicit
+- **Never loosen a `confirm-*` finding without it** — the swim +8%/week
+  volume and +15% long-swim rails and the riding load-ramp rail (CLAUDE.md) require an explicit
   accepted decision before the week persists. You may *tighten* (hold back
   further than the check requires) based on context it can't see — a
   known injury/illness history, a scheduled milestone, an upcoming travel

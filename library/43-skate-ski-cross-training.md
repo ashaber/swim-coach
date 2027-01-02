@@ -147,7 +147,7 @@ ski block, and no source supports a number of weeks.
 - **Winter block:** skiing supplies aerobic volume; the bike dose in section 3 holds threshold
   power. Re-test FTP or the 20-min power curve every 4 weeks as the data gate.
 - **From about 8-10 weeks out:** reintroduce bike volume progressively while ski volume tapers.
-  Reintroduction obeys the usual volume (+8% a week) and long-ride (+15%) confirmation rails; a
+  Reintroduction obeys the load ramp rule in `36-plan-authoring-limits.md`; a
   large step up in bike time after a low-bike winter is a spike, not a continuation
   (`35-return-from-layoff.md` for the retraining framing).
 - **Last 6-8 weeks:** 24-hour-specific long rides, saddle time and fuelling practice dominate. The

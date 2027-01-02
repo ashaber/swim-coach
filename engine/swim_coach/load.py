@@ -173,7 +173,7 @@ from typing import Literal
 
 from swim_coach.models import Athlete, Session, Wellness, Workout
 
-_SWIM_SPORTS = {"swim_pool", "swim_ow"}
+SWIM_SPORTS = {"swim_pool", "swim_ow"}
 
 # --- tiered session load --------------------------------------------------------
 
@@ -387,34 +387,45 @@ ZONE_ASSUMED_RPE = {"Z1": 2, "Z2": 4, "Z3": 6, "Z4": 8, "Z5": 9}
 # projection instead of an actual. Not redefined here.
 
 
+# Load per HOUR of a planned session, on the scale `session_load` scores a done one (100 = one hour
+# at threshold). Whole-session figures, warm-up and recoveries included. Coach judgment, calibrated on
+# matched planned/done sessions, library/36-plan-authoring-limits.md "Planned load per hour".
+PLANNED_LOAD_PER_HOUR = {"Z1": 30.0, "Z2": 40.0, "Z3": 50.0, "Z4": 55.0, "Z5": 58.0}
+PLANNED_LOAD_PER_HOUR_NO_ZONE = 40.0
+PLANNED_LOAD_PER_HOUR_BY_SPORT = {"swim_pool": 60.0, "swim_ow": 65.0, "strength": 30.0, "recovery": 6.0}
+
+
+def planned_load_per_hour(sport: str, zone: object) -> float:
+    """Load one hour of a planned session is expected to cost."""
+    by_sport = PLANNED_LOAD_PER_HOUR_BY_SPORT.get(sport)
+    return PLANNED_LOAD_PER_HOUR.get(zone, PLANNED_LOAD_PER_HOUR_NO_ZONE) if by_sport is None else by_sport
+
+
 def session_target_load_au(session: Session, athlete: Athlete) -> float:
-    """Projected training-load estimate (AU) for a PLANNED `Session`, before
-    it's ever been swum -- the planned-side counterpart to `session_load`'s
-    actual-side estimate.
+    """Expected load of a PLANNED session, comparable with `session_load` of the done one. It used to
+    be minutes x RPE (240 an hour for an easy ride that really scores about 40), which made every
+    planned-vs-done comparison wrong by 6-10x. `athlete` is unused, kept for a per-athlete rate."""
+    return session.duration_min / 60.0 * planned_load_per_hour(session.sport, session.intensity.get("zone"))
 
-    `value = session.duration_min * ZONE_ASSUMED_RPE.get(zone,
-    DURATION_ONLY_ASSUMED_INTENSITY)`, where `zone` is
-    `session.intensity.get("zone")`. A session with no recognized zone (or
-    no zone at all -- e.g. an `anchor: "rpe"` session with no `zone` key)
-    falls back to the same flat `DURATION_ONLY_ASSUMED_INTENSITY` constant
-    `session_load`'s tier 4 uses, for the same reason: a real number beats a
-    missing one. Always `> 0` -- `Session.duration_min` is itself
-    constrained `gt=0`, and every value in `ZONE_ASSUMED_RPE` plus the
-    fallback constant is positive.
 
-    Coach judgment: this is a provisional zone -> assumed-RPE translation
-    (see `ZONE_ASSUMED_RPE` above), not an `[EVIDENCE]`/`[ADAPTED]` research
-    citation -- no library source calibrates "what RPE does a Z3 swim feel
-    like" for this athlete population. `athlete` is accepted (not just
-    `session`) for signature symmetry with `session_load` and to leave room
-    for a future per-athlete calibration (e.g. adjusting the zone->RPE
-    mapping from that athlete's own logged sRPE-vs-zone history once enough
-    dual-logged sessions exist) -- unused for now, deliberately not
-    faked-into-use just to justify the parameter.
-    """
-    zone = session.intensity.get("zone")
-    assumed_rpe = ZONE_ASSUMED_RPE.get(zone, DURATION_ONLY_ASSUMED_INTENSITY)
-    return session.duration_min * assumed_rpe
+def rated_load(sport: str, duration_min: float, rpe: float) -> float:
+    """Load of a session known only by its RPE, on the same scale: the rate of the zone whose assumed
+    RPE (`ZONE_ASSUMED_RPE`) is nearest."""
+    zone = min(ZONE_ASSUMED_RPE, key=lambda z: abs(ZONE_ASSUMED_RPE[z] - rpe))
+    return duration_min / 60.0 * planned_load_per_hour(sport, zone)
+
+
+def comparable_load(workout: Workout, athlete: Athlete) -> float:
+    """A done workout's load from that workout alone, for comparing with a planned target. Power and
+    swim pace are measured; otherwise the rating, or an easy session when there is none."""
+    load = session_load(
+        workout, sex=athlete.sex, css_pace_s_per_100m=athlete.css_pace_s_per_100m, ftp_watts=athlete.ftp_watts
+    )
+    if load.tier in ("power_tss", "pace_if"):
+        return load.value
+    if workout.rpe is not None:
+        return rated_load(workout.sport, workout.duration_min, workout.rpe)
+    return workout.duration_min / 60.0 * planned_load_per_hour(workout.sport, None)
 
 
 def estimate_hr_max(workouts: list[Workout]) -> float | None:
@@ -833,7 +844,7 @@ def session_load(
         return SessionLoad(value=trimp, tier="hr_trimp")
 
     if (
-        workout.sport in _SWIM_SPORTS
+        workout.sport in SWIM_SPORTS
         and workout.avg_pace_s_per_100m is not None
         and workout.avg_pace_s_per_100m > 0
         and css_pace_s_per_100m is not None
@@ -891,8 +902,31 @@ def weekly_volume_m(workouts: list[Workout], week_start: date) -> int:
     return sum(
         w.distance_m
         for w in workouts
-        if w.sport in _SWIM_SPORTS and _in_week(w.date, week_start)
+        if w.sport in SWIM_SPORTS and _in_week(w.date, week_start)
     )
+
+
+def workout_loads(
+    workouts: list[Workout], *, athlete: Athlete | None = None, wellness: list[Wellness] | None = None
+) -> list[tuple[Workout, float]]:
+    """Each workout with its full-context load (`daily_loads` sums these per day)."""
+    wellness = wellness if wellness is not None else []
+    hr_max = estimate_hr_max(workouts)
+    return [
+        (
+            workout,
+            session_load(
+                workout,
+                hr_max=hr_max,
+                hr_rest=estimate_hr_rest(wellness, workout.date),
+                sex=athlete.sex if athlete is not None else None,
+                css_pace_s_per_100m=athlete.css_pace_s_per_100m if athlete is not None else None,
+                lthr_bpm=athlete.lthr_bpm if athlete is not None else None,
+                ftp_watts=athlete.ftp_watts if athlete is not None else None,
+            ).value,
+        )
+        for workout in workouts
+    ]
 
 
 def daily_loads(
@@ -926,24 +960,8 @@ def daily_loads(
     scoring an old workout never borrows from resting-HR data logged after
     it.
     """
-    wellness = wellness if wellness is not None else []
-    hr_max = estimate_hr_max(workouts)
-    sex = athlete.sex if athlete is not None else None
-    css_pace_s_per_100m = athlete.css_pace_s_per_100m if athlete is not None else None
-    lthr_bpm = athlete.lthr_bpm if athlete is not None else None
-    ftp_watts = athlete.ftp_watts if athlete is not None else None
-
     totals: dict[date, float] = {}
-    for workout in workouts:
-        load = session_load(
-            workout,
-            hr_max=hr_max,
-            hr_rest=estimate_hr_rest(wellness, workout.date),
-            sex=sex,
-            css_pace_s_per_100m=css_pace_s_per_100m,
-            lthr_bpm=lthr_bpm,
-            ftp_watts=ftp_watts,
-        ).value
+    for workout, load in workout_loads(workouts, athlete=athlete, wellness=wellness):
         totals[workout.date] = totals.get(workout.date, 0.0) + load
     return totals
 
@@ -1146,56 +1164,18 @@ def recent_tss_per_hour(
     wellness: list[Wellness] | None = None,
     weeks: int = 12,
 ) -> float | None:
-    """Median real training-load-per-hour (AU/hour -- the same tiered
-    `session_load` scale `daily_loads` totals; this codebase already treats
-    that scale as directly comparable to a coach-authored `MacroWeek.
-    load_tss` figure -- e.g. `tools._handle_author_week_plan`'s own
-    projected-AU-vs-macro-TSS check) over the trailing `weeks` (default 12,
-    6 is also a reasonable lookback per the same caller's own docstring)
-    weeks of REAL logged workouts with a real `duration_min > 0`. `None`
-    when there's no usable logged history in the window at all -- never a
-    fabricated ratio.
-
-    Fixes a real production failure (engine/red-team-taper-gate): a
-    coach-authored macro week that sets `hours` but not `load_tss` was
-    silently projected as ZERO load in `plan_check`'s CTL/ATL/TSB
-    projection (`_spread_weekly_tss_to_daily` had nothing else to spread
-    for that week) -- a 1-week and a 2-week hours-only taper both decayed
-    to the identical fake TSB regardless of taper length, masking the real
-    defect the taper-too-long check exists to catch. This gives
-    `plan_check.check_macro` the athlete's own recent logged intensity as
-    a real, athlete-specific rate to estimate an hours-only week's load
-    from, rather than silently treating unlogged hours as untrained rest.
-    """
-    as_of_monday = as_of - timedelta(days=as_of.weekday())
-    window_start = as_of_monday - timedelta(weeks=weeks)
-    window_end_exclusive = as_of_monday + timedelta(days=7)
-    wellness = wellness if wellness is not None else []
-    hr_max = estimate_hr_max(workouts)
-    sex = athlete.sex if athlete is not None else None
-    css_pace_s_per_100m = athlete.css_pace_s_per_100m if athlete is not None else None
-    lthr_bpm = athlete.lthr_bpm if athlete is not None else None
-    ftp_watts = athlete.ftp_watts if athlete is not None else None
-
-    ratios: list[float] = []
-    for workout in workouts:
-        if not (window_start <= workout.date < window_end_exclusive):
-            continue
-        if not workout.duration_min or workout.duration_min <= 0:
-            continue
-        load = session_load(
-            workout,
-            hr_max=hr_max,
-            hr_rest=estimate_hr_rest(wellness, workout.date),
-            sex=sex,
-            css_pace_s_per_100m=css_pace_s_per_100m,
-            lthr_bpm=lthr_bpm,
-            ftp_watts=ftp_watts,
-        ).value
-        ratios.append(load / (workout.duration_min / 60.0))
-    if not ratios:
-        return None
-    return statistics.median(ratios)
+    """Load per training hour over the trailing `weeks`: total load over total hours, so a 10-minute
+    session can't outvote a 4-hour ride (a median of sessions read about 20% low). `recovery` entries
+    are not training hours. Used for a macro week that sets `hours` but no `load_tss`. None without
+    logged training in the window, never a made-up rate."""
+    this_monday = as_of - timedelta(days=as_of.weekday())
+    start, end = this_monday - timedelta(weeks=weeks), this_monday + timedelta(days=7)
+    done = [
+        (w, load) for w, load in workout_loads(workouts, athlete=athlete, wellness=wellness)
+        if start <= w.date < end and w.sport != "recovery" and w.duration_min and w.duration_min > 0
+    ]
+    hours = sum(w.duration_min for w, _ in done) / 60.0
+    return sum(load for _, load in done) / hours if hours > 0 else None
 
 
 def _ctl_as_of(daily_load_values: dict[date, float], as_of: date) -> float:
@@ -1702,11 +1682,11 @@ def compliance(planned_sessions: list[Session], workouts: list[Workout]) -> floa
     convention `compliance_by_load` below shares.
     """
     planned_m = sum(
-        s.distance_m or 0 for s in planned_sessions if s.sport in _SWIM_SPORTS
+        s.distance_m or 0 for s in planned_sessions if s.sport in SWIM_SPORTS
     )
     if planned_m == 0:
         return None
-    completed_m = sum(w.distance_m for w in workouts if w.sport in _SWIM_SPORTS)
+    completed_m = sum(w.distance_m for w in workouts if w.sport in SWIM_SPORTS)
     return completed_m / planned_m * 100
 
 
@@ -1729,22 +1709,8 @@ def compliance_by_load(
     `planned_sessions` -- no sport filter (unlike `compliance()`'s
     {swim_pool, swim_ow} allowlist): every session, of any sport, gets a
     load projection, so there's no "not comparable" case to exclude.
-    completed_au = sum of `session_load(w, sex=athlete.sex,
-    css_pace_s_per_100m=athlete.css_pace_s_per_100m,
-    ftp_watts=athlete.ftp_watts).value` across ALL `workouts`. Deliberately
-    the same simplified `session_load` call `quality.workout_quality`
-    already uses (not the full `hr_max`/`hr_rest`-aware call `daily_loads`
-    makes) -- this function, like that one, has no access to the athlete's
-    full workout history to derive those, so tier 2 (HR-based TRIMP) is
-    unreachable from here even when a workout has HR data; falls through
-    to tier 3 (pace, swim only) or tier 4 (duration-only) instead. The
-    power-based TSS tier (Build I) needs no such history-derived context
-    (just the workout's own `normalized_power_w` and the athlete's
-    `ftp_watts`), so it IS reachable here for a bike workout with a power
-    stream. Good enough for a compliance PERCENTAGE (both sides use the
-    same tiering, so a systematic tier bias mostly cancels between planned
-    and actual); callers needing full-fidelity load for other purposes
-    should call `session_load`/`daily_loads` directly with real history.
+    completed_au = sum of `comparable_load(w, athlete)` across ALL `workouts`: this function has no
+    workout history for the HR tier, and both sides must be on one scale.
 
     Returns ``completed_au / planned_au * 100``, or ``None`` if nothing was
     planned (``planned_sessions`` is empty -- `session_target_load_au` is
@@ -1765,15 +1731,7 @@ def compliance_by_load(
     planned_au = sum(session_target_load_au(s, athlete) for s in planned_sessions)
     if planned_au == 0:
         return None
-    completed_au = sum(
-        session_load(
-            w,
-            sex=athlete.sex,
-            css_pace_s_per_100m=athlete.css_pace_s_per_100m,
-            ftp_watts=athlete.ftp_watts,
-        ).value
-        for w in workouts
-    )
+    completed_au = sum(comparable_load(w, athlete) for w in workouts)
     return completed_au / planned_au * 100
 
 
@@ -1795,7 +1753,7 @@ def compute_compliance(
     comparison instead. See `compliance_by_load`'s docstring for that path's
     own known limitations.
     """
-    swim_primary = any(s.sport in _SWIM_SPORTS for s in planned_sessions)
+    swim_primary = any(s.sport in SWIM_SPORTS for s in planned_sessions)
     if swim_primary:
         return compliance(planned_sessions, workouts)
     return compliance_by_load(planned_sessions, workouts, athlete)

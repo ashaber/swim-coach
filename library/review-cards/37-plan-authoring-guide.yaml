@@ -9,7 +9,7 @@ cards:
     is a read-only re-check of whatever is currently persisted.
   recommendation: Use author_macro_plan/author_week_plan to write plans directly, always via draft then confirm,
     deciding fix or keep_as_is on each finding, and check_plan to re-verify after any manual edit.
-  content_hash: 7dd44077c6a3ea8747752507667bf2ddebcb631b101c3306d1c799de40bf1dcc
+  content_hash: 45efa478df5939f70d2c815e32859c9211a8273321c25d26e7737c50afce2787
 - section: planning-layers-macro-meso-workouts
   heading: 'Planning layers: macro → meso → workouts'
   summary: Macro is the full season table, re-checked after every race; meso blocks get purpose/limiter/
@@ -59,4 +59,4 @@ cards:
     a real reason, don't manufacture agreement, and a HIGH keep_as_is also needs the athlete's own words.
   recommendation: Always give a visible fix/keep_as_is decision with a real reason for each finding; never let
     a confirm-* or HIGH-severity finding persist without an explicit, athlete-worded decision.
-  content_hash: f8624afe2ea246a2cbc7c17c3220ef74658b86e6043fa184a09c28aff4acd200
+  content_hash: 1d387349de9e14fa9cd4b6b165cedfac1ab16d490fafc9ffaa29a3e2c85b64aa

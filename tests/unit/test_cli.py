@@ -14,7 +14,6 @@ import pytest
 import yaml
 
 from swim_coach.cli import main, parse_time_to_s
-from swim_coach.load import ZONE_ASSUMED_RPE
 from swim_coach.models import (
     AllowedEmail,
     HealthStatus,
@@ -1259,7 +1258,7 @@ def _save_week_with_session(athlete_tree, iso_week, **session_overrides):
 def test_validate_load_model_matched_workout_reports_delta(athlete_tree, capsys):
     slug = athlete_tree["slug"]
     session = _save_week_with_session(athlete_tree, "2026-W22")
-    # rpe=8 -> actual sRPE load = 60 * 8 = 480; target = 60 * ZONE_ASSUMED_RPE["Z3"] = 360.
+    # A swim's planned rate does not depend on its zone, so the same minutes give no difference.
     _save_workout(
         athlete_tree,
         date=session.date,
@@ -1276,10 +1275,9 @@ def test_validate_load_model_matched_workout_reports_delta(athlete_tree, capsys)
     assert result["athlete"] == slug
     assert result["scanned"] == 1
     assert result["matched"] == 1
-    expected_delta = round((480.0 - 60.0 * ZONE_ASSUMED_RPE["Z3"]) / (60.0 * ZONE_ASSUMED_RPE["Z3"]) * 100, 1)
-    assert result["mean_delta_pct"] == pytest.approx(expected_delta)
-    assert result["median_delta_pct"] == pytest.approx(expected_delta)
-    assert result["pct_within_20pct_band"] == 0.0  # 33.3% over target, outside the +-20% band
+    assert result["mean_delta_pct"] == pytest.approx(0.0)
+    assert result["median_delta_pct"] == pytest.approx(0.0)
+    assert result["pct_within_20pct_band"] == 100.0
 
 
 def test_validate_load_model_zero_matched_workouts_reports_none_stats(athlete_tree, capsys):

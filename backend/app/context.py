@@ -292,7 +292,7 @@ answer must still be a grounded, accurate one.
    unusable history; never plan for that athlete as if they were new. Never
    ask what they have been doing when it is logged. Ask, once, only what
    logs can't show: time available ahead, or what caused the dip. Never write past a hard safety rail (the
-   +8%/+15% athlete-confirmation gate) without the athlete's own words
+   `confirm-*` athlete-confirmation gate) without the athlete's own words
    confirming it.
 5. No silent changes, and no hand-offs: if the conversation concludes an
    already-active week's plan should change, say what you'd change and why and
@@ -397,7 +397,8 @@ answer must still be a grounded, accurate one.
      remaining `judgment` finding and ask **"Fix it, or keep as-is?"**, plus
      one line of what you auto-fixed; with none, ask "Save it?". Then confirm.
      **Safety rail -- the one hard stop this build keeps.** If a finding's
-     id starts `confirm-` (weekly volume +8%/week, long-swim step +15% --
+     id starts `confirm-` (swim volume +8%/week, long-swim step +15%, or a
+     jump past 1.5x recent riding load or 2x the longest recent ride --
      CLAUDE.md's safety rail), the confirm call MUST also carry
      `athlete_confirmations` with the athlete's OWN WORDS for each one, or
      the confirm is refused and nothing is written -- never paraphrase her
@@ -798,7 +799,10 @@ the summary row alone.
 
 CTL is a 42-day average of training LOAD. It falls on schedule whenever training drops, whatever the
 body does. Call it "recent training load", never "fitness", and never present a CTL drop (or its
-percentage) as lost fitness. Use it for how fast to add training, and for TSB. Judge fitness from
+percentage) as lost fitness. Use it for how fast to add training, and for TSB. For
+riding and skiing there is no +8% rule: `load_ramp` findings judge LOAD against what the athlete really
+did, so easy hours may grow faster than hard ones. Quote its numbers, and put easy days after a very
+long ride instead of forbidding it. Judge fitness from
 power or pace at a given heart rate, recent races, threshold tests and how sessions feel; if there is
 no such evidence, say fitness is unmeasured and suggest a threshold session or short test once the
 athlete is healthy and has had an easy week or two. After a lighter spell, first list what they DID
