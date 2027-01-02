@@ -1908,6 +1908,50 @@ phone, and later maybe on the wrist. Andrew has a Fenix 8 on order. Not started.
 **Open questions:**
 - Is the 30-minute schedule fixed per event, or does the swimmer call for feeds?
 - Are products the same few each time?
-- Is there a saved pit-sync export from 2026-06-13? With that day's FIT file it would be a real test case for 3 and 5.
+- No real test data yet: Andrew raced 2026-06-13 solo and self-supported, so pit-sync logged nothing that day. The
+  first crewed swim is the first real test for 3.
 
-**Related:** IDEA 003 (PWA layout), 010 (goals), 021 (race-week logistics), 028 (Garmin dependency).
+**Related:** IDEA 003 (PWA layout), 010 (goals), 021 (race-week logistics), 028 (Garmin dependency), 030 (race bible).
+
+## IDEA 030 - Race manager: a race bible per event, checked against the plan
+
+Andrew, 2027-01-01. `pit-sync` ships a hand-written race bible for the 9 to 5 (`race-bible.md`: date, start and
+finish, venue, parking, pit zone, packet pickup, categories, awards, course stats, links). Generalize it: load a
+bible for any race, check details such as the start and logistics times, and keep it as a race-day reference.
+Not started.
+
+**What already exists here:** `RaceDayPlan` (start time, packing list, timeline relative to the start, notes), stored
+on the athlete and cached on the phone with an offline queue. `Event` has the date, distance and priority. Neither
+holds venue, pickup hours, parking, cutoffs, rules or links.
+
+**Shape:** the bible is two things.
+- **Reference text:** the organiser's guide as Markdown, shown as written.
+- **A few structured facts the app can check:** start and finish or cutoff times, packet pickup windows, venue,
+  distance or lap length, water temperature and wetsuit rule, mandatory gear, crew or kayak rules, registration
+  deadline. Each carries its source and the date it was last checked. Unknown stays blank, never guessed.
+
+**How it gets in:** paste the race page or athlete guide into chat. The coach proposes the facts, a person confirms
+them, and the original text is saved unchanged first (same rule as pool-coach texts).
+
+**Checks (deterministic, advisory):**
+- Event date and the race-day plan's start time match the bible.
+- The timeline fits: arrival falls inside a packet pickup window, staging is before the start, travel leaves room.
+- Event distance matches; planned fuelling and lap count fit the cutoff.
+- Mandatory gear is on the packing list.
+- Facts not rechecked close to race day are flagged, since organisers change start times.
+
+**Where to store it: in the database, with a copy on the phone.** Local-only was considered. It is simpler, but the
+coach could not read it to check anything, the crew's phone would not have it, and a cleared browser or new phone
+loses it. It fits the existing JSONB, so no migration. Offline reading comes from the same cache as the race-day plan.
+Keep it out of the coach's always-loaded context and read it on demand (IDEA 022/025 cost).
+
+**Keep race bibles out of this public repo:** they can hold organiser contacts and where the family will be and when.
+
+**Suggested order:** (1) reference text on an event, readable offline; (2) structured facts and checks; (3) crew
+view shared with the feed log (IDEA 029), which together make the race manager.
+
+**Open questions:**
+- Does the crew sign in, or get a read-only link?
+- One bible per race reused each year (new date, same venue), or a fresh copy each time?
+
+**Related:** IDEA 021 (race-week logistics wording), 022/025 (cost), 029 (crew feed log).
