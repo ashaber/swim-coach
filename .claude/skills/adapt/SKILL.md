@@ -95,15 +95,18 @@ judgment — not a rule table. Then red-team what you wrote, exactly as
 describes:
 
 - Run `swim_coach.plan_check.check_week` against the drafted sessions (the
-  macro row, and recent weeks for the volume/long-swim-step comparison).
+  macro row, recent weeks for the volume/long-swim-step comparison, and
+  `ramp=swim_coach.load_ramp.ramp_context_from_store(store, slug, athlete,
+  week_start)` for the riding load check; without it you get a
+  `ramp-not-checked` finding, which is not a pass).
   It never rejects or clamps — it's advisory, capped at six findings,
   ranked by severity.
 - Show the athlete every finding — verdict, severity, evidence,
   consequence, fix — and get an explicit accept-or-decline **with a
   reason** for each. Declining is legitimate; don't manufacture a change
   just because a finding exists.
-- **Never loosen a `confirm-*` finding without it** — the +8%/week volume
-  and +15% long-swim-step safety rails (CLAUDE.md) require an explicit
+- **Never loosen a `confirm-*` finding without it** — the swim +8%/week
+  volume and +15% long-swim rails and the riding load-ramp rail (CLAUDE.md) require an explicit
   accepted decision before the week persists. You may *tighten* (hold back
   further than the check requires) based on context it can't see — a
   known injury/illness history, a scheduled milestone, an upcoming travel

@@ -355,14 +355,6 @@ BIKE_MAX_BIKE_DAYS_PER_WEEK = 6
 # same footing as `BIKE_SESSIONS_PER_WEEK`. Counts bike TRAINING days only;
 # race days are additive (see above). library/23-cycling-training.md.
 
-BIKE_WEEKLY_VOLUME_RAMP_CAP_FRACTION = 0.08
-# CLAUDE.md's standing safety rail -- "weekly volume +<=8% ... without
-# explicit athlete confirmation" -- applied to a bike-primary week's total
-# planned ride minutes vs. the prior week's. library/23-cycling-training.md
-# is explicit that no cycling-specific week-to-week ramp figure exists; this
-# reuses the project's own uncited +8% rail verbatim rather than implying a
-# citation. Only checked when the caller supplies the prior week's volume.
-
 _BIKE_HARD_MIN_ZONE_RANK = 3  # Z3-Z5; plan_check's polarization count uses Z4+ (HARD_MIN_ZONE_RANK)
 # A generated bike session is "hard" for guardrail/strength-ordering
 # purposes when its top-level `Session.intensity["zone"]` sits here (every
@@ -2596,7 +2588,7 @@ def _session_is_race(s: Session) -> bool:
 
 
 def counts_toward_bike_ramp(s: Session) -> bool:
-    """Whether a session's minutes count in the bike weekly-volume ramp rail (+8%/week): a
+    """Whether a session's minutes are bike training (the held weekly minutes of a template): a
     ride that is not a race and not a race-day warm-up (`kind` race / warmup). Openers (the day
     before) DO count: they are real riding."""
     return s.sport == "bike" and s.kind not in ("race", "warmup")
@@ -3151,7 +3143,6 @@ def _bike_race_session(
 def evaluate_week_realism(
     sessions: list[Session],
     *,
-    prev_week_bike_volume_min: float | None = None,
     race_dates: frozenset[date] | set[date] | None = None,
 ) -> list[str]:
     """Realism guardrail for a bike-primary week's proposed session mix
@@ -3166,10 +3157,8 @@ def evaluate_week_realism(
         training sessions; races don't count -- library/24 Seiler polarized);
       - more than `BIKE_MAX_BIKE_DAYS_PER_WEEK` bike TRAINING days, races
         excluded (library/23; Andrew's "6+ days will perform poorly");
-      - two hard bike days on back-to-back dates;
-      - total planned ride minutes more than
-        `BIKE_WEEKLY_VOLUME_RAMP_CAP_FRACTION` above `prev_week_bike_volume_min`
-        (CLAUDE.md's +8%/week rail), when the prior week's volume is supplied.
+      - two hard bike days on back-to-back dates.
+    How fast training grows is judged by load, in `load_ramp`.
 
     `race_dates`: dates of the athlete's race events. A bike session on one of them counts as a
     race even when `kind` is unset (an untagged race day must not trip the hard-day or
@@ -3214,18 +3203,6 @@ def evaluate_week_realism(
             "block the athlete has confirmed."
         )
 
-    if prev_week_bike_volume_min is not None and prev_week_bike_volume_min > 0:
-        this_vol = sum(s.duration_min for s in bike if counts_toward_bike_ramp(s))
-        cap = prev_week_bike_volume_min * (1 + BIKE_WEEKLY_VOLUME_RAMP_CAP_FRACTION)
-        if this_vol > cap:
-            pct = (this_vol / prev_week_bike_volume_min - 1) * 100
-            warnings_out.append(
-                f"planned bike volume {this_vol:.0f} min is +{pct:.0f}% over last "
-                f"week ({prev_week_bike_volume_min:.0f} min) — past the "
-                f"+{BIKE_WEEKLY_VOLUME_RAMP_CAP_FRACTION * 100:.0f}%/week safety "
-                "rail (CLAUDE.md). Needs explicit athlete confirmation."
-            )
-
     return warnings_out
 # =========================================================================
 # Cyclocross skills-day content (engine/cx-skills-day-content)
@@ -3265,7 +3242,7 @@ SKILLS_RPE_HIGH = 4
 # per-block PEAK-effort read (accelerations out of corners can spike that
 # high for a second or two), to 2-4, the correct SESSION-level reading --
 # this app's load model only ever consumes `Workout.rpe` as one whole-
-# session number (`session_load`'s `duration_min * rpe`,
+# session number (`session_load`'s sRPE tier,
 # library/19-srpe-protocol.md's Foster CR-10 "single global rating ... not
 # a differentiated per-interval or per-segment score"), never a per-block
 # peak. A ~55-min day of mostly easy spinning between brief accelerations

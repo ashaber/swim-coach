@@ -22,7 +22,7 @@ in the always-on prefix.
   confirm.
 - **`author_week_plan`** — the coach writes one week's real sessions.
   Draft, see the `check_week` report, decide, confirm. A `confirm-*`
-  finding (weekly volume +8%, long-swim step +15%) requires an explicit
+  finding (swim volume +8%, long-swim step +15%, big riding jump) requires an explicit
   accepted decision before it will persist — CLAUDE.md's one hard safety
   rail.
 - **`check_plan`** — read-only re-check of whatever's currently persisted.
@@ -221,7 +221,7 @@ a coach to treat adversarial review:
   get buried otherwise" discipline in how you respond, too.
 - `progression-*` and `unplanned-*` findings are judgment findings backed by the athlete's own execution data (last session, reference dose, recovery) and unplanned work this week. Quote their numbers; keep the plan only with a stated reason.
 - The one place a finding is **not** advisory: a `confirm-*` id (the
-  +8%/+15% safety rails) on `author_week_plan`. These still require an
+  safety rails) on `author_week_plan`. These still require an
   explicit accepted decision to persist — that's a hard stop, not a
   preference. `author_macro_plan`'s own hard stop is narrower: only a
   `keep_as_is` on a HIGH-severity finding requires the athlete's own words

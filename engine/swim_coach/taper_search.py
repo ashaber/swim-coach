@@ -160,7 +160,7 @@ from uuid import uuid4
 from swim_coach.load import (
     ATL_TIME_CONSTANT_DAYS,
     CTL_TIME_CONSTANT_DAYS,
-    ZONE_ASSUMED_RPE,
+    planned_load_per_hour,
     ctl_atl_tsb_series,
     daily_loads,
 )
@@ -319,7 +319,7 @@ _GENERATOR_ZONE = "Z2"
 # held intensity, regardless of ramp/hold/taper phase -- the "hold
 # intensity, vary volume" principle both Mujika & Padilla (2003) and this
 # module's own `LIGHT_ONLY_RAMP_CAP_FRACTION` extension already commit to;
-# see module docstring. Reuses `load.ZONE_ASSUMED_RPE[_GENERATOR_ZONE]` as
+# see module docstring. Reuses `load.planned_load_per_hour` as
 # the AU-load -> duration_min inversion factor (see `_duration_min_for_
 # day_load` below) rather than inventing a new assumed-intensity constant.
 
@@ -895,16 +895,9 @@ def _weekday_pool_offsets(athlete: Athlete) -> set[int]:
 
 
 def _duration_min_for_day_load(day_load: float) -> float:
-    """Invert `load.session_target_load_au`'s own `duration_min *
-    ZONE_ASSUMED_RPE[zone]` formula to recover a duration from a target AU
-    load, reusing `load.ZONE_ASSUMED_RPE` directly rather than inventing a
-    new assumed-intensity constant for this generator. Assumes
-    `_GENERATOR_ZONE` ("Z2") throughout -- see that constant's own comment
-    for why every generated swim session holds the same steady-aerobic
-    intensity regardless of ramp/hold/taper phase.
-    """
-    assumed_rpe = ZONE_ASSUMED_RPE[_GENERATOR_ZONE]
-    return day_load / assumed_rpe
+    """Invert `load.session_target_load_au` for the easy pool swim this generator writes, so a day's
+    load turns back into minutes on the scale that load was measured on."""
+    return day_load / planned_load_per_hour("swim_pool", _GENERATOR_ZONE) * 60.0
 
 
 def _session_role(
@@ -1040,7 +1033,7 @@ def generate_taper_sessions(
     on one of `athlete.pool_schedule`'s days, `sport="swim_ow"` otherwise
     (a coarse, deliberately simple pool-vs-open-water rule -- see this
     build's own PR description for why a fuller rule wasn't attempted).
-    Duration comes from inverting `load.ZONE_ASSUMED_RPE["Z2"]`'s own
+    Duration comes from inverting `load.planned_load_per_hour`'s own
     AU-per-minute assumption (`_duration_min_for_day_load`), floored at
     `MIN_SESSION_DURATION_MIN`; distance is derived from that duration via
     the athlete's own Z2 pace (`plan._z2_pace_s_per_100m`), rounded to the

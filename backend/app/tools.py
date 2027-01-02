@@ -138,15 +138,16 @@ step requires a `fix`/`keep_as_is` decision (with a reason) for EVERY
 finding, persisted onto `MacroPlan.red_team` -- NOT `accept`/`decline`,
 which caused a real bad outcome (the athlete meant "reject this taper, fix
 it" by "decline"; the coach read "decline" as "decline the finding, keep
-the plan" and persisted it unchanged). `keep_as_is` on a HIGH-severity
+the plan" and persisted it unchanged). `keep_as_is` on a HIGH-severity or `confirm-*`
 finding additionally needs `athlete_words`, the same pattern
 `author_week_plan` already uses below. `author_week_plan`'s confirm step keeps
 the one hard stop CLAUDE.md's safety rail requires: a `confirm-*` finding
-(weekly volume +8%, long-swim step +15%) needs the athlete's own words in
+(swim volume +8%, long-swim step +15%, a big load or long-ride jump) needs the athlete's own words in
 `athlete_confirmations`, or nothing is written. `propose_adaptation` is now
 ADVISORY ONLY -- it
 hands the coach numbers to inform an `author_week_plan` draft, rather than
-holding a directly-confirmable one itself.
+holding a directly-confirmable one itself. `patch_week_plan` and `merge_week_plan` have the same
+stop for a riding jump their own edit makes or enlarges (`_edit_confirmations`).
 """
 
 from __future__ import annotations
@@ -176,6 +177,16 @@ from swim_coach.event_groups import disband_group, effective_target, find_event,
 from swim_coach.formatting import duration_min_for_distance
 from swim_coach.canonical_laps import build_canonical_laps
 from swim_coach.gps_laps import GpsLapMetrics, analyze_laps
+from swim_coach.load_ramp import (
+    RampContext,
+    RampFlag,
+    longest_ride_min,
+    not_checked_flag,
+    planned_training_load,
+    ramp_context_from_store,
+    season_weekly_loads,
+    week_ramp_flags,
+)
 from swim_coach.load import (
     ctl_atl_tsb_series,
     daily_loads,
@@ -227,7 +238,7 @@ from swim_coach.models import (
     WorkoutStructure,
 )
 from swim_coach.ow_session_templates import build_ow_session
-from swim_coach.plan_check import check_macro, check_week, prose_only_pushable_sessions, swim_basis_steps
+from swim_coach.plan_check import check_macro, check_week, is_hard_session, prose_only_pushable_sessions, swim_basis_steps
 from swim_coach.plan import (
     SESSION_ADJUSTMENT_INCREASE_CAP_PCT,
     WEEKLY_VOLUME_RAMP_CAP,
@@ -816,6 +827,40 @@ MACRO_WEEK_SCHEMA: dict[str, Any] = {
     },
     "required": ["week_start", "phase", "focus"],
     "additionalProperties": False,
+}
+
+_ATHLETE_CONFIRMATIONS_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "description": (
+        "Required WITH confirm:true whenever the draft call's report included a "
+        "requires-athlete-confirmation finding (id starting 'confirm-' -- CLAUDE.md's "
+        "safety rail: swim volume, long-swim step, or a big load / long-ride jump). One entry per such "
+        "finding id, carrying the OWN WORDS of whoever is actually confirming it -- "
+        "the athlete themselves, or, in a coach-mode session, their human coach "
+        "confirming on the athlete's behalf (WHO confirmed is recorded automatically "
+        "from the session, never from this field) -- omitting a required entry "
+        "refuses the confirm and writes nothing."
+    ),
+    "items": {
+        "type": "object",
+        "properties": {
+            "finding_id": {
+                "type": "string",
+                "description": "A 'confirm-*' finding id from the draft call's report.",
+            },
+            "athlete_words": {
+                "type": "string",
+                "description": (
+                    "The confirming person's own words agreeing to this specific "
+                    "increase (the athlete's, or, in a coach-mode session, their "
+                    "coach's own words on the athlete's behalf) -- never the AI's "
+                    "own paraphrase."
+                ),
+            },
+        },
+        "required": ["finding_id", "athlete_words"],
+        "additionalProperties": False,
+    },
 }
 
 TOOLS_SCHEMA: list[dict[str, Any]] = [
@@ -2104,7 +2149,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "revised version -- a `fix` decision can never be confirmed "
             "against the plan that drew the finding. `keep_as_is` means "
             "the plan is written exactly as drafted despite the finding "
-            "(reason required; for a HIGH-severity finding, `athlete_words` "
+            "(reason required; for a HIGH-severity or `confirm-*` finding, `athlete_words` "
             "quoting the athlete is ALSO required). Once every finding has "
             "a decision, call again with `confirm: true`, this draft_id, "
             "and `decisions` covering every finding id -- a missing "
@@ -2464,8 +2509,9 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "`confirm: true` and this draft_id once they agree -- never "
             "pass confirm=true on the first call for a given request. "
             "**Safety rail (CLAUDE.md, the one hard stop this build keeps):** "
-            "if the report includes a `confirm-*` finding (weekly volume "
-            "+8%, long-swim step +15%), the confirm call MUST also include "
+            "if the report includes a `confirm-*` finding (swim volume "
+            "+8%, long-swim step +15%, or a big jump in riding load or "
+            "longest ride), the confirm call MUST also include "
             "`athlete_confirmations` with the athlete's OWN WORDS for each "
             "one, or the confirm is refused and nothing is written."
         ),
@@ -2516,39 +2562,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                         "the draft shown in a prior turn."
                     ),
                 },
-                "athlete_confirmations": {
-                    "type": "array",
-                    "description": (
-                        "Required WITH confirm:true whenever the draft call's report included a "
-                        "requires-athlete-confirmation finding (id starting 'confirm-' -- CLAUDE.md's "
-                        "safety rail: +8%/week volume, +15% long-swim step). One entry per such "
-                        "finding id, carrying the OWN WORDS of whoever is actually confirming it -- "
-                        "the athlete themselves, or, in a coach-mode session, their human coach "
-                        "confirming on the athlete's behalf (WHO confirmed is recorded automatically "
-                        "from the session, never from this field) -- omitting a required entry "
-                        "refuses the confirm and writes nothing."
-                    ),
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "finding_id": {
-                                "type": "string",
-                                "description": "A 'confirm-*' finding id from the draft call's report.",
-                            },
-                            "athlete_words": {
-                                "type": "string",
-                                "description": (
-                                    "The confirming person's own words agreeing to this specific "
-                                    "increase (the athlete's, or, in a coach-mode session, their "
-                                    "coach's own words on the athlete's behalf) -- never the AI's "
-                                    "own paraphrase."
-                                ),
-                            },
-                        },
-                        "required": ["finding_id", "athlete_words"],
-                        "additionalProperties": False,
-                    },
-                },
+                "athlete_confirmations": _ATHLETE_CONFIRMATIONS_SCHEMA,
             },
             "required": ["iso_week", "sessions"],
             "additionalProperties": False,
@@ -2624,8 +2638,8 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "Draft-then-confirm: "
             "`confirm` defaults to false, only computing and returning the "
             "candidate patched week (plus any realism `planning_warnings`, "
-            "e.g. an `add`-ed session pushing bike volume past the +8%/week "
-            "rail or past the hard-bike-day ceiling) as JSON with "
+            "e.g. an `add`-ed session pushing the week's load well past recent "
+            "training or past the hard-bike-day ceiling) as JSON with "
             "`\"persisted\": false` -- it does NOT call save_week. Show "
             "this to the athlete and get their explicit agreement before "
             "calling again with `confirm: true`; never pass confirm=true on "
@@ -2640,6 +2654,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                     "description": "ISO week to patch, formatted 'YYYY-Wnn', e.g. '2026-W30'. Must already have a persisted week plan (use author_week_plan first if not).",
                 },
                 "session_overrides": SESSION_OVERRIDES_SCHEMA,
+                "athlete_confirmations": _ATHLETE_CONFIRMATIONS_SCHEMA,
                 "draft_id": {
                     "type": "string",
                     "description": (
@@ -2782,6 +2797,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                         "additionalProperties": False,
                     },
                 },
+                "athlete_confirmations": _ATHLETE_CONFIRMATIONS_SCHEMA,
                 "draft_id": {
                     "type": "string",
                     "description": (
@@ -6079,6 +6095,84 @@ def _safe_realism(sessions: Any, **kwargs: Any) -> list[str]:
     return [*warnings, *_structured_gap_warnings(sessions)]
 
 
+def _ramp_context(store: StoreInterface, slug: str, athlete: Athlete, iso_week: str) -> RampContext | None:
+    """The athlete's real recent load for `load_ramp`, or None (logged) when it can't be read: the ramp
+    check is advice and must never stop a plan being written. The checks report it as not checked."""
+    try:
+        week_start, _error = _parse_iso_week_start(iso_week)
+        return ramp_context_from_store(store, slug, athlete, week_start)
+    except Exception:  # noqa: BLE001
+        log.error("optional step failed", step="load ramp context", exc_info=True)
+        return None
+
+
+def _ramp_flags(store: StoreInterface, slug: str, athlete: Athlete, week: WeekPlan) -> list[RampFlag]:
+    """`load_ramp` for an edited week (`check_week` gives the same flags as findings)."""
+    context = _ramp_context(store, slug, athlete, week.iso_week)
+    if context is None:
+        return [not_checked_flag("an internal problem, which was logged")]
+    week_start, _error = _parse_iso_week_start(week.iso_week)
+    race_dates = frozenset(e.event_date for e in _events_for_check(store, slug) or [])
+    return week_ramp_flags(
+        week.sessions, week_start, athlete, context,
+        is_hard=lambda s: is_hard_session(s, race_dates), race_dates=race_dates,
+    )
+
+
+def _ramp_warnings(flags: list[RampFlag]) -> list[str]:
+    return [
+        f"{flag.evidence} {flag.fix}"
+        + (f" Needs explicit athlete confirmation (finding_id {flag.id})." if flag.id.startswith("confirm-") else "")
+        for flag in flags
+    ]
+
+
+def _edit_confirmations(
+    flags: list[RampFlag], athlete: Athlete, before: WeekPlan | None, after: WeekPlan, input_data: dict[str, Any],
+    *, role: Literal["athlete", "coach"], confirmer_id: str | None,
+) -> tuple[list[ConfirmationRecord], dict[str, Any] | None]:
+    """The `confirm-*` gate for an edit to a week on file, same rule as `author_week_plan`: a riding
+    jump this edit makes or enlarges is not written without the athlete's (or human coach's) own
+    words. An edit that leaves the jump as it was, or shrinks it, needs none."""
+    grew = {
+        "confirm-load-ramp": lambda w: planned_training_load(w.sessions, athlete),
+        "confirm-long-ride-step": lambda w: longest_ride_min(w.sessions),
+    }
+    needed = {
+        f.id for f in flags
+        if f.id.startswith("confirm-") and (before is None or f.id not in grew or grew[f.id](after) > grew[f.id](before))
+    }
+    given = input_data.get("athlete_confirmations")
+    words = {
+        c["finding_id"]: str(c["athlete_words"]).strip()
+        for c in (given if isinstance(given, list) else [])
+        if isinstance(c, dict) and c.get("finding_id") and str(c.get("athlete_words", "")).strip()
+    }
+    missing = sorted(needed - set(words))
+    if missing:
+        return [], {
+            "persisted": False,
+            "error": (
+                f"CLAUDE.md's safety rail: {missing} need the athlete's own words explicitly confirming them "
+                "(via `athlete_confirmations`) before this can be written. Nothing was written."
+            ),
+            "planning_warnings": _ramp_warnings(flags),
+        }
+    return [ConfirmationRecord(finding_id=i, role=role, id=confirmer_id, words=words[i]) for i in sorted(needed)], None
+
+
+def _draft_confirmations(
+    store: StoreInterface, slug: str, before: WeekPlan | None, draft: WeekPlan, input_data: dict[str, Any],
+    *, role: Literal["athlete", "coach"], confirmer_id: str | None,
+) -> tuple[list[ConfirmationRecord], dict[str, Any] | None]:
+    """`_edit_confirmations` for a held draft, judged again at the moment it is written."""
+    athlete = store.load_athlete(slug)
+    return _edit_confirmations(
+        _ramp_flags(store, slug, athlete, draft), athlete, before, draft, input_data,
+        role=role, confirmer_id=confirmer_id,
+    )
+
+
 def _structured_gap_warnings(sessions: Any) -> list[str]:
     """Advisory, same finding `check_week` raises: Garmin-pushable sessions with prose but no `structured`
     workout can't be pushed and the analyzer can't match their reps. Never blocks the write."""
@@ -7031,6 +7125,7 @@ def _confirm_from_draft(
     ignored_inputs: tuple[str, ...] = _DRAFT_IGNORED_ON_CONFIRM,
     expected_dates: set[str] | None = None,
     flag_dropped: bool = True,
+    confirm_gate: Callable[[WeekPlan | None, WeekPlan], tuple[list[ConfirmationRecord], dict[str, Any] | None]] | None = None,
 ) -> dict[str, Any] | None:
     """`confirm` = WRITE THE AGREED PLAN, never regenerate it (Andrew, 2026-09-21:
     "plan creates plan; let the coach write it once agreed. Flag risk, don't
@@ -7072,6 +7167,11 @@ def _confirm_from_draft(
         log.warn("swallowed exception, using a default", where='backend/app/tools.py', line_hint=6356, exc_info=True)
         live_before = None
     agreed = draft.model_copy(update={"draft": False, "drafted_at": None, "drafted_by": None}, deep=True)
+    if confirm_gate is not None:
+        records, refused = confirm_gate(live_before, draft)
+        if refused is not None:
+            return refused
+        agreed.confirmations = [*agreed.confirmations, *records]
     warnings = [w for w in agreed.planning_warnings if "DROPPED" not in w]
     dropped = _dropped_sessions(live_before, agreed) if flag_dropped else []
     if dropped:
@@ -7140,7 +7240,10 @@ _NO_DRAFT_WARNING = (
 )
 
 
-def _handle_patch_week_plan(input_data: dict[str, Any], *, store: StoreInterface, slug: str) -> dict[str, Any]:
+def _handle_patch_week_plan(
+    input_data: dict[str, Any], *, store: StoreInterface, slug: str,
+    confirmer_role: Literal["athlete", "coach"] = "athlete", confirmer_id: str | None = None,
+) -> dict[str, Any]:
     """Targeted single/few-session edit to an ALREADY-PERSISTED week --
     the fix for a real, confirmed bug (feedback entry
     bf699e7f-1905-476c-ab1b-ae1db37077ca, athlete andrew, live 2026-W38) in
@@ -7168,12 +7271,9 @@ def _handle_patch_week_plan(input_data: dict[str, Any], *, store: StoreInterface
     agreement gate rather than direct-persisting like `reschedule_session`'s
     single-field move does.
 
-    Also re-runs `evaluate_week_realism` against the candidate's own
-    session list, feeding in the PRE-patch week's own bike volume as
-    `prev_week_bike_volume_min` -- so a patch that pushes this week's own
-    bike volume up more than the +8%/week rail, or that (via `add` mode)
-    appends a hard bike day past the realistic ceiling, still gets flagged,
-    never silently clamped.
+    Also re-runs `evaluate_week_realism` and the load-ramp check (`_ramp_warnings`, against what the
+    athlete really did) on the patched week, so a patch that grows training fast or appends a hard
+    bike day past the realistic ceiling is flagged, never silently clamped.
     """
     iso_week = input_data.get("iso_week")
     if not iso_week:
@@ -7184,7 +7284,12 @@ def _handle_patch_week_plan(input_data: dict[str, Any], *, store: StoreInterface
         return week_error
 
     if bool(input_data.get("confirm", False)):
-        agreed = _confirm_from_draft(store, slug, iso_week, input_data, tool="patch_week_plan")
+        agreed = _confirm_from_draft(
+            store, slug, iso_week, input_data, tool="patch_week_plan",
+            confirm_gate=lambda before, draft: _draft_confirmations(
+                store, slug, before, draft, input_data, role=confirmer_role, confirmer_id=confirmer_id
+            ),
+        )
         if agreed is not None:
             return agreed
 
@@ -7231,14 +7336,8 @@ def _handle_patch_week_plan(input_data: dict[str, Any], *, store: StoreInterface
     if override_error is not None:
         return {"error": override_error}
 
-    prev_bike_min = sum(
-        s.duration_min
-        for s in week.sessions
-        if counts_toward_bike_ramp(s)
-    )
-    candidate.planning_warnings = _safe_realism(
-        candidate.sessions, prev_week_bike_volume_min=prev_bike_min or None
-    )
+    flags = _ramp_flags(store, slug, athlete, candidate)
+    candidate.planning_warnings = [*_safe_realism(candidate.sessions), *_ramp_warnings(flags)]
     if override_notes:
         candidate.planning_warnings = list(candidate.planning_warnings) + override_notes
 
@@ -7263,6 +7362,12 @@ def _handle_patch_week_plan(input_data: dict[str, Any], *, store: StoreInterface
             )
         return response
 
+    records, refused = _edit_confirmations(
+        flags, athlete, week, candidate, input_data, role=confirmer_role, confirmer_id=confirmer_id
+    )
+    if refused is not None:
+        return refused
+    candidate.confirmations = [*candidate.confirmations, *records]
     candidate.planning_warnings = list(candidate.planning_warnings) + [_NO_DRAFT_WARNING]
     response["planning_warnings"] = list(candidate.planning_warnings)
     store.save_week(slug, candidate)
@@ -7556,7 +7661,8 @@ def _resolve_slot(
 
 
 def _handle_merge_week_plan(
-    input_data: dict[str, Any], *, store: StoreInterface, slug: str, progression: bool = False
+    input_data: dict[str, Any], *, store: StoreInterface, slug: str, progression: bool = False,
+    confirmer_role: Literal["athlete", "coach"] = "athlete", confirmer_id: str | None = None,
 ) -> dict[str, Any]:
     """Two-phase diff-then-selective-merge tool for reconciling a PROPOSED
     change against an already-persisted week WITHOUT the coach having to
@@ -7601,9 +7707,8 @@ def _handle_merge_week_plan(
     no-op merge -- round-trips the current plan unchanged. Draft-then-
     confirm, matching every other plan-editing tool here: `confirm`
     defaults to False (preview only, `"persisted": false`); `confirm=True`
-    persists via `store.save_week`. Also re-runs `evaluate_week_realism`
-    against the merged result, feeding in the PRE-merge week's own bike
-    volume as `prev_week_bike_volume_min`, same as `patch_week_plan`.
+    persists via `store.save_week`. Also re-runs the realism and
+    load-ramp checks, same as `patch_week_plan`.
     """
     iso_week = input_data.get("iso_week")
     if not iso_week:
@@ -7615,6 +7720,9 @@ def _handle_merge_week_plan(
         agreed = _confirm_from_draft(
             store, slug, iso_week, input_data, tool="merge_week_plan",
             ignored_inputs=(), expected_dates=picked,
+            confirm_gate=lambda before, draft: _draft_confirmations(
+                store, slug, before, draft, input_data, role=confirmer_role, confirmer_id=confirmer_id
+            ),
         )
         if agreed is not None:
             return agreed
@@ -7719,14 +7827,8 @@ def _handle_merge_week_plan(
             {"date": key[0].isoformat(), "sport": key[1], "status": status}
         )
 
-    prev_bike_min = sum(
-        s.duration_min
-        for s in current.sessions
-        if counts_toward_bike_ramp(s)
-    )
-    merged.planning_warnings = _safe_realism(
-        merged.sessions, prev_week_bike_volume_min=prev_bike_min or None
-    )
+    flags = _ramp_flags(store, slug, athlete, merged)
+    merged.planning_warnings = [*_safe_realism(merged.sessions), *_ramp_warnings(flags)]
 
     confirm = bool(input_data.get("confirm", False))
     response: dict[str, Any] = {
@@ -7748,6 +7850,12 @@ def _handle_merge_week_plan(
             )
         return response
 
+    records, refused = _edit_confirmations(
+        flags, athlete, current, merged, input_data, role=confirmer_role, confirmer_id=confirmer_id
+    )
+    if refused is not None:
+        return refused
+    merged.confirmations = [*merged.confirmations, *records]
     merged.planning_warnings = list(merged.planning_warnings) + [_NO_DRAFT_WARNING]
     response["planning_warnings"] = list(merged.planning_warnings)
     store.save_week(slug, merged)
@@ -8844,6 +8952,7 @@ def _handle_author_macro_plan(
         current_atl=current_atl,
         recent_weekly_hours=hours_history,
         recent_tss_per_hour=tss_per_hour,
+        weekly_training_loads=season_weekly_loads(workouts, athlete, wellness, today),
         events=events,
         today=today,
     )
@@ -8975,13 +9084,13 @@ def _confirm_author_macro_plan(
         # coach's own judgment, which is exactly what must not be the sole
         # gate on overriding a high-severity, evidence-cited finding.
         if (
-            findings_by_id[fid].get("severity") == "high"
+            (findings_by_id[fid].get("severity") == "high" or fid.startswith("confirm-"))
             and not str(d.get("athlete_words", "")).strip()
         ):
             return {
                 "persisted": False,
                 "error": (
-                    f"decisions for {fid!r}: keeping a HIGH-severity finding as-is needs the "
+                    f"decisions for {fid!r}: keeping a HIGH-severity or `confirm-*` finding as-is needs the "
                     "athlete's own words (`athlete_words` on that decision), not just a `reason` -- "
                     "same pattern as author_week_plan's athlete_confirmations. Nothing was written."
                 ),
@@ -9185,6 +9294,7 @@ def _handle_author_week_plan(
 
     report = check_week(
         candidate, macro_week, athlete, recent_weeks=recent_weeks, events=_events_for_check(store, slug),
+        ramp=_ramp_context(store, slug, athlete, iso_week),
         **_progression_kwargs(store, slug, athlete, candidate, enabled=progression),
     )
 
@@ -9400,6 +9510,7 @@ def _handle_check_plan(
         current_atl=current_atl,
         recent_weekly_hours=hours_history,
         recent_tss_per_hour=tss_per_hour,
+        weekly_training_loads=season_weekly_loads(workouts, athlete, wellness, today),
         events=events,
         today=today,
     )
@@ -9428,6 +9539,7 @@ def _handle_check_plan(
             recent_weeks = [prev_week] if prev_week is not None else []
             week_report = check_week(
                 week, macro_week, athlete, recent_weeks=recent_weeks, events=_events_for_check(store, slug),
+                ramp=_ramp_context(store, slug, athlete, iso_week),
                 **_progression_kwargs(store, slug, athlete, week, enabled=progression),
             )
             response["week"] = {"iso_week": iso_week, **week_report.to_dict()}
@@ -9623,10 +9735,11 @@ def build_tool_handlers(
             input_data, store=store, slug=slug
         ),
         "patch_week_plan": lambda input_data: _handle_patch_week_plan(
-            input_data, store=store, slug=slug
+            input_data, store=store, slug=slug, confirmer_role=confirmer_role, confirmer_id=confirmer_id
         ),
         "merge_week_plan": lambda input_data: _handle_merge_week_plan(
-            input_data, store=store, slug=slug, progression=progression_tools
+            input_data, store=store, slug=slug, progression=progression_tools,
+            confirmer_role=confirmer_role, confirmer_id=confirmer_id,
         ),
         "set_event_active_status": lambda input_data: _handle_set_event_active_status(
             input_data, store=store, slug=slug

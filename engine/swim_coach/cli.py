@@ -34,6 +34,7 @@ from swim_coach.adapt import adapt_week
 from swim_coach.analysis import build_analysis_context
 from swim_coach.analytics import CARDIAC_DRIFT_FLAG_PCT
 from swim_coach.athlete_time import athlete_today
+from swim_coach.load_ramp import season_weekly_loads
 from swim_coach.load import (
     acute_chronic_ratio,
     compute_compliance,
@@ -633,6 +634,7 @@ def _cmd_check_macro(args: argparse.Namespace, store: StoreInterface) -> int:
         current_atl=current_atl,
         recent_weekly_hours=recent_weekly_hours,
         recent_tss_per_hour=tss_per_hour,
+        weekly_training_loads=season_weekly_loads(workouts, athlete, wellness, as_of),
         events=events,
         today=as_of,
     )

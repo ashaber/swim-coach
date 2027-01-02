@@ -18,6 +18,7 @@ from swim_coach.adapt import WELLNESS_RED_THRESHOLD
 from swim_coach.execution_score import FADE_FREE_PCT, INTENSITY_MATCH_MIN_IN_BAND_PCT
 from swim_coach.formatting import format_amount
 from swim_coach.load import (
+    rated_load,
     session_target_load_au,
     wellness_baseline_deviation,
     wellness_composite,
@@ -488,7 +489,7 @@ class UnplannedWork(BaseModel):
     sport: str
     kind: StimulusKind | None = None
     executed: ExecutedStimulus | None = None
-    load_au: float | None = None  # planned-scale load (minutes x RPE); None when it cannot be priced
+    load_au: float | None = None  # planned-scale load; None when it cannot be priced
     planned_kind: StimulusKind | None = None  # set for a substituted session: what was planned
 
 
@@ -521,13 +522,10 @@ class WeekStimulusReview(BaseModel):
 
 
 def _planned_scale_load(workout: Workout, session: Session | None, athlete: Athlete) -> float | None:
-    """A done workout's load on the planned-session scale (`session_target_load_au`: minutes x RPE).
-    `load.session_load` is a different scale for measured tiers (power TSS, HR TRIMP are about one
-    hour at threshold = 100), so it is never compared with a planned target. Priced as the athlete's
-    own sRPE when rated, else as the matched session's target (the session done as planned); None when
-    neither exists."""
+    """A done workout's load on the planned-session scale: from its rating (`rated_load`) when rated,
+    else the matched session's target (the session done as planned); None when neither exists."""
     if workout.rpe:
-        return workout.duration_min * workout.rpe
+        return rated_load(workout.sport, workout.duration_min, workout.rpe)
     return session_target_load_au(session, athlete) if session is not None else None
 
 

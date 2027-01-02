@@ -40,7 +40,7 @@ from swim_coach.plan_check import (
     SUSTAINED_LOW_TSB_THRESHOLD,
     PlanCheckReport,
     _age_years,
-    _is_hard_session,
+    is_hard_session,
     _project_ctl_atl_tsb,
     _spread_weekly_tss_to_daily,
     check_macro,
@@ -972,7 +972,7 @@ def _analyse_week(
     seed = current_ctl - (current_ctl if current_atl is None else current_atl)
     morning = _morning_tsb(series, seed, first_day)
     race_dates = frozenset(e.event_date for e in events)
-    hard_days = sorted({s.date for s in week.sessions if _is_hard_session(s, race_dates)})
+    hard_days = sorted({s.date for s in week.sessions if is_hard_session(s, race_dates)})
     longest = max(week.sessions, key=lambda s: (s.duration_min, -s.date.toordinal()))
     key_days = set(hard_days) | {longest.date}
     strength = sorted(
@@ -1015,7 +1015,7 @@ def compare_week_sequences(
     events: list[Event] | None = None,
 ) -> SequenceComparison:
     """Compare orderings of one week using each session's planned load. "Hard" is
-    `plan_check._is_hard_session`; the morning TSB of a day is the TSB after the previous day."""
+    `plan_check.is_hard_session`; the morning TSB of a day is the TSB after the previous day."""
     if len(candidates) < 2:
         raise ValueError("compare_week_sequences needs at least two candidate weeks")
     events = events or []

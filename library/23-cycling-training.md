@@ -169,8 +169,8 @@ speed within one. No cycling-specific replacement for running's
 already-debunked "10% rule" (`Buist et al. 2008`, already in
 `reference_list.md`'s "Injury & training load" section) was found. Any
 week-to-week ramp cap this engine adds for cycling should be marked
-`Coach judgment:` explicitly (matching the swim engine's own uncited
-+8%/week rail) rather than implying a citation that doesn't exist.
+`Coach judgment:` explicitly rather than implying a citation that doesn't
+exist. The rule in use is in `36-plan-authoring-limits.md`.
 
 ## Injury: patellofemoral pain and knee loading
 

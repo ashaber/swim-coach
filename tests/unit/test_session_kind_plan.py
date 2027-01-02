@@ -8,11 +8,9 @@ from datetime import date
 
 from swim_coach.models import Athlete, Session
 from swim_coach.plan import (
-    BIKE_WEEKLY_VOLUME_RAMP_CAP_FRACTION,
     _bike_prerace_primer_session,
     _bike_race_session,
     counts_toward_bike_ramp,
-    evaluate_week_realism,
 )
 
 
@@ -42,17 +40,3 @@ def test_ramp_rail_skips_race_and_warmup_but_counts_openers():
     assert not counts_toward_bike_ramp(_bike(DAY, 60, kind="race"))
     assert not counts_toward_bike_ramp(_bike(DAY, 60, kind="warmup"))
     assert counts_toward_bike_ramp(_bike(DAY, 60, kind="opener"))  # real riding the day before
-
-
-def test_realism_ramp_rail_ignores_race_and_warmup_minutes():
-    prev = 300.0
-    cap = prev * (1 + BIKE_WEEKLY_VOLUME_RAMP_CAP_FRACTION)
-    training = _bike(date(2026, 9, 14), cap - 1)  # just under the cap on its own
-    extras = [
-        _bike(date(2026, 9, 18), 30, kind="warmup", purpose="primer"),
-        _bike(date(2026, 9, 19), 90, kind="race", purpose="RACE — x"),
-    ]
-    warnings = evaluate_week_realism([training, *extras], prev_week_bike_volume_min=prev)
-    assert not any("safety" in w for w in warnings)
-    over = evaluate_week_realism([_bike(date(2026, 9, 14), cap + 5)], prev_week_bike_volume_min=prev)
-    assert any("safety" in w for w in over)

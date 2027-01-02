@@ -19,7 +19,6 @@ from swim_coach.load import (
     BASE_DETECTION_MIN_WEEKS_WITH_LOAD_FRACTION,
     BIKE_TSS_INTENSITY_EXPONENT,
     CTL_TIME_CONSTANT_DAYS,
-    DURATION_ONLY_ASSUMED_INTENSITY,
     _rpe_to_hrr_fraction,
     HR_REST_GENERIC_FALLBACK_BPM,
     SWIM_TSS_INTENSITY_EXPONENT,
@@ -30,7 +29,6 @@ from swim_coach.load import (
     TRIMP_MALE_EXPONENT,
     WELLNESS_BASELINE_ACUTE_WINDOW_DAYS,
     WELLNESS_BASELINE_CHRONIC_WINDOW_DAYS,
-    ZONE_ASSUMED_RPE,
     acute_chronic_ratio,
     compliance,
     compliance_by_load,
@@ -114,11 +112,11 @@ def make_session(**overrides):
 # --- session_load: tier 1 (sRPE) --------------------------------------------------
 
 
-def test_session_load_is_duration_times_rpe():
+def test_session_load_from_a_rating_is_on_the_100_per_threshold_hour_scale():
     workout = make_workout(duration_min=60.0, rpe=7)
     result = session_load(workout)
     assert result.tier == "srpe"
-    assert result.value == 420.0
+    assert result.value == 75.0  # RPE 7 reads as Z3; a pool hour is 60 easy, x 50/40
 
 
 def test_session_load_hr_trimp_wins_over_srpe_when_both_available():
@@ -224,14 +222,14 @@ def test_session_load_srpe_used_when_rated_bike_has_no_ftp():
     )
     result = session_load(workout)
     assert result.tier == "srpe"
-    assert result.value == 420.0
+    assert result.value == 50.0
 
 
 def test_session_load_srpe_used_when_nothing_measured():
     workout = make_workout(sport="bike", rpe=7, duration_min=60.0, distance_m=0)
     result = session_load(workout, hr_max=180.0, hr_rest=50.0, sex="male")
     assert result.tier == "srpe"
-    assert result.value == 420.0
+    assert result.value == 50.0
 
 
 def test_rpe_to_hrr_fraction_matches_arney_points_and_endpoints():
@@ -248,14 +246,14 @@ def test_rpe_to_hrr_fraction_matches_arney_points_and_endpoints():
 
 
 def test_session_load_duration_only_normalized_when_lthr_context_present():
-    # 20-min unrated no-signal session: raw 5 AU/min scored 100 (= one hour at
-    # threshold) -- must land on the normalized scale, well under 100.
+    # 20-min unrated no-signal session once scored 100 (= one hour at threshold). Both paths must
+    # land on the normalized scale, well under that.
     workout = make_workout(
         rpe=None, duration_min=20.0, avg_hr=None, avg_pace_s_per_100m=None,
         sport="bike", distance_m=0,
     )
     raw = session_load(workout)
-    assert raw.value == pytest.approx(100.0)
+    assert raw.value == pytest.approx(40.0 / 3)
     normalized = session_load(workout, hr_max=182.0, hr_rest=50.0, lthr_bpm=172.0)
     assert normalized.tier == "duration"
     assert 0 < normalized.value < 50.0
@@ -671,14 +669,14 @@ def test_session_load_srpe_with_full_hr_context_uses_hrr_normalized_value():
     assert result.value == pytest.approx(130.381, abs=0.01)
 
 
-def test_session_load_srpe_falls_back_to_duration_times_rpe_when_lthr_bpm_missing():
-    # Same workout/context as above but no lthr_bpm -- must be byte-identical
-    # to the pre-existing sRPE behavior, since one of the four preconditions
+def test_session_load_srpe_uses_the_rating_alone_when_lthr_bpm_missing():
+    # Same workout/context as above but no lthr_bpm -- the rating is priced
+    # by zone, since one of the four preconditions
     # (lthr_bpm is not None) isn't met.
     workout = make_workout(rpe=7, duration_min=60.0)
     result = session_load(workout, hr_max=190.0, hr_rest=50.0, sex="female", lthr_bpm=None)
     assert result.tier == "srpe"
-    assert result.value == pytest.approx(60.0 * 7)
+    assert result.value == pytest.approx(75.0)
 
 
 @pytest.mark.parametrize(
@@ -689,18 +687,18 @@ def test_session_load_srpe_falls_back_to_duration_times_rpe_when_lthr_bpm_missin
         (50.0, 190.0),  # hr_max <= hr_rest (nonsensical range)
     ],
 )
-def test_session_load_srpe_falls_back_to_duration_times_rpe_when_hr_context_missing(
+def test_session_load_srpe_uses_the_rating_alone_when_hr_context_missing(
     hr_max, hr_rest
 ):
     # Any missing/invalid piece of the four-precondition guard (same guard
-    # shape as tier 2's own HR-TRIMP path) must fall back to the exact
-    # unchanged duration_min * rpe behavior, even with lthr_bpm set.
+    # shape as tier 2's own HR-TRIMP path) must fall back to the
+    # rating alone, even with lthr_bpm set.
     workout = make_workout(rpe=7, duration_min=60.0)
     result = session_load(
         workout, hr_max=hr_max, hr_rest=hr_rest, sex="female", lthr_bpm=165.0
     )
     assert result.tier == "srpe"
-    assert result.value == pytest.approx(60.0 * 7)
+    assert result.value == pytest.approx(75.0)
 
 
 def test_session_load_srpe_real_mtb_ride_regression_closes_scale_gap():
@@ -822,7 +820,7 @@ def test_session_load_duration_only_fallback_when_no_signal_available():
     )
     result = session_load(workout)
     assert result.tier == "duration"
-    assert result.value == pytest.approx(45.0 * DURATION_ONLY_ASSUMED_INTENSITY)
+    assert result.value == pytest.approx(22.5)
 
 
 def test_session_load_never_returns_none():
@@ -849,13 +847,12 @@ def test_session_load_never_returns_none():
 # they still fall through the pre-existing tiers exactly as before.
 
 
-def test_session_load_bike_srpe_tier_unchanged():
-    # Tier 1 (sRPE) is sport-agnostic -- a bike workout with RPE logged
-    # scores exactly like any other sport's.
+def test_session_load_bike_srpe_matches_a_planned_ride():
+    # RPE 6 is Z3: the same load as a planned Z3 ride of that length.
     workout = make_workout(sport="bike", duration_min=90.0, rpe=6, distance_m=0)
     result = session_load(workout)
     assert result.tier == "srpe"
-    assert result.value == pytest.approx(90.0 * 6)
+    assert result.value == pytest.approx(75.0)
 
 
 def test_session_load_bike_hr_trimp_tier_reachable():
@@ -885,7 +882,7 @@ def test_session_load_bike_skips_pace_tier_falls_to_duration_only():
     )
     result = session_load(workout, css_pace_s_per_100m=90.0)
     assert result.tier == "duration"
-    assert result.value == pytest.approx(45.0 * DURATION_ONLY_ASSUMED_INTENSITY)
+    assert result.value == pytest.approx(30.0)
 
 
 def test_weekly_volume_m_still_excludes_bike():
@@ -986,7 +983,7 @@ def test_daily_loads_includes_cross_train_srpe():
         make_workout(date=d, duration_min=303.0, rpe=4, sport="cross_train", distance_m=11494),
     ]
     loads = daily_loads(workouts)
-    assert loads[d] == 60.0 * 5 + 303.0 * 4
+    assert loads[d] == pytest.approx(60.0 + 303.0 / 60 * 40)
 
 
 # --- daily_loads -------------------------------------------------------------------
@@ -999,7 +996,7 @@ def test_daily_loads_sums_multiple_workouts_same_day():
         make_workout(date=d, duration_min=30.0, rpe=8, sport="strength"),
     ]
     loads = daily_loads(workouts)
-    assert loads[d] == 60.0 * 5 + 30.0 * 8
+    assert loads[d] == pytest.approx(60.0 + 0.5 * 30 * 55 / 40)
 
 
 def test_daily_loads_no_longer_excludes_missing_rpe_workouts():
@@ -1014,7 +1011,7 @@ def test_daily_loads_no_longer_excludes_missing_rpe_workouts():
     ]
     loads = daily_loads(workouts)
     assert d in loads
-    assert loads[d] == pytest.approx(45.0 * DURATION_ONLY_ASSUMED_INTENSITY)
+    assert loads[d] == pytest.approx(22.5)
 
 
 def test_daily_loads_regression_renee_hr_only_workouts_no_longer_total_zero():
@@ -1076,7 +1073,7 @@ def test_daily_loads_without_athlete_or_wellness_still_uses_srpe_and_duration_ti
         make_workout(date=d, duration_min=30.0, rpe=8, sport="strength"),
     ]
     loads = daily_loads(workouts)
-    assert loads[d] == 60.0 * 5 + 30.0 * 8
+    assert loads[d] == pytest.approx(60.0 + 0.5 * 30 * 55 / 40)
 
 
 # --- monotony ------------------------------------------------------------------------
@@ -1601,13 +1598,10 @@ def test_compliance_ignores_non_swim_sessions_and_workouts():
 # --- compliance_by_load ----------------------------------------------------------
 
 
-def test_compliance_by_load_100_pct_when_exact_match():
+def test_compliance_by_load_is_done_over_planned():
     athlete = make_athlete()
     planned = [make_session(intensity={"zone": "Z2", "anchor": "css_pace"}, duration_min=60.0)]
     workouts = [make_workout(sport="strength", rpe=5, duration_min=60.0)]
-    # planned: 60 * ZONE_ASSUMED_RPE["Z2"]; actual (sRPE, rpe set): 60 * 5.
-    # Only equal if ZONE_ASSUMED_RPE["Z2"] == 5 -- assert against the real
-    # target function instead of hardcoding that coincidence.
     target_au = session_target_load_au(planned[0], athlete)
     actual_au = session_load(workouts[0]).value
     result = compliance_by_load(planned, workouts, athlete)
@@ -1675,40 +1669,28 @@ def test_compute_compliance_none_when_nothing_planned_either_path():
 # --- session_target_load_au ------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "zone,expected_rpe",
-    [
-        ("Z1", 2),
-        ("Z2", 4),
-        ("Z3", 6),
-        ("Z4", 8),
-        ("Z5", 9),
-    ],
-)
-def test_session_target_load_au_uses_zone_assumed_rpe(zone, expected_rpe):
-    athlete = make_athlete()
-    session = make_session(duration_min=60.0, intensity={"zone": zone, "anchor": "css_pace"})
-    assert ZONE_ASSUMED_RPE[zone] == expected_rpe
-    result = session_target_load_au(session, athlete)
-    assert result == pytest.approx(60.0 * expected_rpe)
+@pytest.mark.parametrize(("zone", "expected"), [("Z1", 30), ("Z2", 40), ("Z3", 50), ("Z4", 55), ("Z5", 58), (None, 40)])
+def test_planned_hour_of_riding_is_on_the_scale_of_a_done_one(zone, expected):
+    session = make_session(sport="bike", duration_min=60.0, intensity={"zone": zone, "anchor": "rpe"} if zone else {})
+    assert session_target_load_au(session, make_athlete()) == pytest.approx(expected)
 
 
-def test_session_target_load_au_no_zone_falls_back_to_flat_constant():
-    athlete = make_athlete()
-    session = make_session(duration_min=45.0, intensity={"anchor": "rpe"})
-    result = session_target_load_au(session, athlete)
-    assert result == pytest.approx(45.0 * DURATION_ONLY_ASSUMED_INTENSITY)
+@pytest.mark.parametrize(("sport", "expected"), [("swim_pool", 60), ("swim_ow", 65), ("strength", 30), ("recovery", 6)])
+def test_planned_easy_hour_of_other_sports(sport, expected):
+    session = make_session(sport=sport, duration_min=60.0, intensity={"zone": "Z2", "anchor": "rpe"})
+    assert session_target_load_au(session, make_athlete()) == pytest.approx(expected)
 
 
-def test_session_target_load_au_unrecognized_zone_falls_back_to_flat_constant():
-    athlete = make_athlete()
-    # Not a real zone label -- defensive, shouldn't happen given Session's
-    # own `_validate_intensity` validator, but the .get() fallback should
-    # still hold rather than raising a KeyError.
-    session = make_session(duration_min=30.0, intensity={"anchor": "rpe"})
-    session.intensity["zone"] = None
-    result = session_target_load_au(session, athlete)
-    assert result == pytest.approx(30.0 * DURATION_ONLY_ASSUMED_INTENSITY)
+def test_a_hard_swim_costs_more_than_an_easy_one_planned_or_rated():
+    hard = make_session(sport="swim_pool", duration_min=60.0, intensity={"zone": "Z4", "anchor": "css_pace"})
+    assert session_target_load_au(hard, make_athlete()) == pytest.approx(82.5)
+    assert session_load(make_workout(sport="swim_pool", rpe=8, duration_min=60.0)).value == pytest.approx(82.5)
+
+
+def test_a_session_done_as_rated_compares_as_100_percent():
+    planned = [make_session(sport="bike", duration_min=60.0, intensity={"zone": "Z2", "anchor": "rpe"})]
+    done = [make_workout(sport="bike", rpe=4, duration_min=60.0)]
+    assert compliance_by_load(planned, done, make_athlete()) == pytest.approx(100.0)
 
 
 def test_session_target_load_au_always_positive():
@@ -1724,27 +1706,32 @@ def test_session_target_load_au_always_positive():
 # --- threshold-history build: load.py behavior is completely unchanged -----
 
 
-def test_recent_tss_per_hour_computes_median_ratio_over_the_trailing_window():
+def test_recent_tss_per_hour_is_total_load_over_total_hours():
     # engine/red-team-taper-gate: plan_check.check_macro's estimate for an
-    # hours-only MacroWeek. sRPE tier (`duration_min * rpe`) with no
-    # lthr_bpm set is a no-op refinement, so the ratio is exactly
-    # `60 * rpe` AU/hour -- deterministic, easy to hand-verify.
+    # hours-only MacroWeek.
     as_of = date(2026, 7, 20)  # a Monday
     workouts = [
-        make_workout(date=date(2026, 7, 6), duration_min=60.0, rpe=6),  # 360 AU/h
-        make_workout(date=date(2026, 7, 13), duration_min=30.0, rpe=4),  # 240 AU/h
-        make_workout(date=date(2026, 7, 20), duration_min=90.0, rpe=8),  # 480 AU/h
+        make_workout(date=date(2026, 7, 6), duration_min=60.0, rpe=6, sport="bike"),  # 50 an hour
+        make_workout(date=date(2026, 7, 13), duration_min=30.0, rpe=4, sport="bike"),  # 40 an hour
+        make_workout(date=date(2026, 7, 20), duration_min=90.0, rpe=8, sport="bike"),  # 55 an hour
     ]
     rate = recent_tss_per_hour(workouts, as_of, athlete=make_athlete())
-    assert rate == pytest.approx(360.0)  # median of [240, 360, 480]
+    assert rate == pytest.approx(152.5 / 3)  # (50 + 20 + 82.5) over 3 hours: long sessions weigh more
+
+
+def test_recent_tss_per_hour_leaves_recovery_entries_out():
+    as_of = date(2026, 7, 20)
+    ride = make_workout(date=as_of, duration_min=60.0, rpe=6, sport="bike")
+    stretch = make_workout(date=as_of, sport="recovery", distance_m=0, duration_min=60.0, rpe=1)
+    assert recent_tss_per_hour([ride, stretch], as_of, athlete=make_athlete()) == pytest.approx(50.0)
 
 
 def test_recent_tss_per_hour_ignores_workouts_outside_the_lookback_window():
     as_of = date(2026, 7, 20)
-    in_window = make_workout(date=date(2026, 7, 20), duration_min=60.0, rpe=6)  # 360 AU/h
-    long_ago = make_workout(date=date(2024, 1, 1), duration_min=60.0, rpe=2)  # 120 AU/h, outside 12wk window
+    in_window = make_workout(date=date(2026, 7, 20), duration_min=60.0, rpe=6, sport="bike")  # 50 an hour
+    long_ago = make_workout(date=date(2024, 1, 1), duration_min=60.0, rpe=2)  # outside 12wk window
     rate = recent_tss_per_hour([in_window, long_ago], as_of, athlete=make_athlete(), weeks=12)
-    assert rate == pytest.approx(360.0)
+    assert rate == pytest.approx(50.0)
 
 
 def test_recent_tss_per_hour_returns_none_with_no_usable_workouts():

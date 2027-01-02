@@ -348,7 +348,7 @@ def test_create_workout_attaches_load_au_and_tier_srpe(client) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["load_tier"] == "srpe"
-    assert body["load_au"] == 360.0  # duration_min * rpe
+    assert body["load_au"] == pytest.approx(75.0)  # RPE 6 pool hour
 
 
 def test_create_workout_attaches_load_au_and_tier_hr_trimp(client) -> None:
@@ -407,7 +407,7 @@ def test_create_workout_attaches_load_au_and_tier_duration_fallback(client) -> N
     assert response.status_code == 200
     body = response.json()
     assert body["load_tier"] == "duration"
-    assert body["load_au"] == pytest.approx(45 * 5, abs=0.01)
+    assert body["load_au"] == pytest.approx(30.0, abs=0.01)
 
 
 def test_list_workouts_attaches_load_au_and_tier(client) -> None:
@@ -418,7 +418,7 @@ def test_list_workouts_attaches_load_au_and_tier(client) -> None:
     matching = [w for w in body if w["id"] == created["id"]]
     assert len(matching) == 1
     assert matching[0]["load_tier"] == "srpe"
-    assert matching[0]["load_au"] == 400.0
+    assert matching[0]["load_au"] == pytest.approx(68.75, abs=0.1)
 
 
 # --- execution score on the athlete's own list -------------------------------------
