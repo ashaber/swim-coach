@@ -1864,3 +1864,50 @@ against the prior ToS was available; "new" below is inferred from wording.
      any single route (see the garmin-intervals-push-architecture and step-loss bug notes).
 
 **Related:** IDEA 022/025 (cost/prefix), the Garmin push architecture and intervals.icu step-loss bug notes.
+
+## IDEA 029 - Crew feed log: bring swim-crew / pit-sync data into the coach, then maybe a Fenix app
+
+Andrew, 2027-01-01. Several open-water events this year, crewed by kayak. Log each feed (what and when) on the
+phone, and later maybe on the wrist. Andrew has a Fenix 8 on order. Not started.
+
+**What already exists (two standalone offline PWAs, both localStorage only, nothing reaches the coach):**
+
+| | `ashaber/swim-crew` (open water) | `ashaber/pit-sync` (9 to 5 MTB, 2026-06-13) |
+|---|---|---|
+| Trigger | feed about every 30 min, countdown restarts at each feed | lap |
+| Given | sport drink, water, gel count | bottle size, water, gel, caffeinated gel, plus what came back |
+| Also logged | stop time (15 s steps), condition 1-5, GPS pin, notes | signals, rider condition 1-5, notes |
+| Athletes | two at once (swipe) | one |
+| Export | JSON, epoch `timestamp` per feed | JSON, only an `HH:MM` string and lap duration |
+
+**The gaps:**
+- No link to the logged workout, so the coach cannot compare planned with actual fuelling.
+- Items have no carb, sodium or caffeine amounts ("gel x1", "sport drink"), so carbs per hour cannot be computed.
+- Crew and athlete are different people: the feed log belongs to the athlete's workout, not the crew's kayak file.
+
+**Suggested order:**
+1. **Import the swim-crew JSON into a logged workout.** Match by clock time against the workout's `started_at`, and
+   have a person confirm the athlete and workout. Store feeds as an additive field on `Workout`. Smallest useful
+   step, and every later source needs the same matching.
+2. **Product amounts.** A short per-athlete list (name, carbs g, sodium mg, caffeine mg), so one tap logs known
+   amounts. Until then an import reports counts, never guessed grams.
+3. **Engine read (deterministic):** carbs/h actual vs planned, longest gap between feeds, stop length per feed (crew
+   entry vs the watch's own pauses), pace before and after each feed. Constants cite `library/`.
+4. **Decide where the logger lives:** keep swim-crew standalone and sync it, or move it into this PWA (IDEA 003
+   already suggested merging swim-crew features). Must stay offline-first, with big targets for wet hands.
+5. **pit-sync / bike:** same import, but laps need an epoch timestamp added first; its "returned bottle" scale is
+   worth keeping, since what was given is not what was drunk.
+6. **Connect IQ app for the Fenix 8, only if the phone proves awkward on the water.** Separate Monkey C toolchain
+   (already noted as future work in swim-crew). Runs on the watch, not the phone. Sketch: records the kayak
+   activity, one button logs the usual feed, a second picks the type (buttons over touch for wet or cold hands),
+   and each feed is written to the FIT file as a custom field. Can be installed directly, without the store. Our
+   FIT parser does not read custom fields today. To verify against the Connect IQ docs before building.
+
+**Zero-build backup:** press lap at each feed on the kayak activity and add the details later.
+
+**Open questions:**
+- Is the 30-minute schedule fixed per event, or does the swimmer call for feeds?
+- Are products the same few each time?
+- Is there a saved pit-sync export from 2026-06-13? With that day's FIT file it would be a real test case for 3 and 5.
+
+**Related:** IDEA 003 (PWA layout), 010 (goals), 021 (race-week logistics), 028 (Garmin dependency).
