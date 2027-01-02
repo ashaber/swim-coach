@@ -151,6 +151,17 @@ def _context(store, athletes_dir) -> str:
     return build_per_request_context(store, "renee", expert_mode=False)
 
 
+def test_context_counts_suggested_supporting_goals_until_they_are_agreed(athletes_dir) -> None:
+    store, h = _h(athletes_dir)
+    head = h["save_goal"]({"level": "outcome", "statement": "Finish the long race"})["id"]
+    draft = h["save_goal"]({"level": "process", "statement": "Long session on Saturdays", "status": "draft", "parent_id": head})["id"]
+    waiting = _context(store, athletes_dir)
+    assert "1 suggested supporting goal(s)" in waiting and "Long session on Saturdays" not in waiting
+    h["set_goal_status"]({"goal_id": draft, "status": "active"})
+    agreed = _context(store, athletes_dir)
+    assert "suggested supporting" not in agreed and "Long session on Saturdays" in agreed
+
+
 def test_context_shows_active_goals_compactly_and_not_the_full_record(athletes_dir) -> None:
     store, h = _h(athletes_dir)
     before = _context(store, athletes_dir)

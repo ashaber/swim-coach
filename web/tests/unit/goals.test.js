@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildGoalsCard, formatGoalTarget, renderGoalsCard, EMPTY_GOALS_TEXT } from '../../src/goals.js';
+import { buildGoalsCard, formatGoalTarget, renderGoalsCard, EMPTY_GOALS_TEXT, NO_SUPPORTING_TEXT } from '../../src/goals.js';
 
 const g = (over) => ({
   id: 'g1', status: 'active', level: 'outcome', parent_id: null, statement: 'Swim the channel',
@@ -44,6 +44,35 @@ describe('formatGoalTarget', () => {
   });
   it('shows a date alone without calling it open', () => {
     expect(formatGoalTarget(g({ target_date: '2027-06-01' }))).toBe('by Jun 1, 2027');
+  });
+});
+
+describe('supporting goals', () => {
+  const head = g({ id: 'o', statement: 'Finish the 100' });
+  const ftp = g({ id: 'p', level: 'performance', parent_id: 'o', statement: 'Lift threshold', metric: 'ftp_watts', target_value: 280 });
+  const habit = g({ id: 'h', level: 'process', parent_id: 'o', statement: 'Ride long on Saturday', status: 'draft', if_then: ['If it rains, ski instead'] });
+
+  it('groups targets and weekly habits under the headline goal', () => {
+    const html = renderGoalsCard([habit, head, ftp]);
+    expect(html.indexOf('Targets on the way')).toBeLessThan(html.indexOf('What I do each week'));
+    expect(html).toContain('ftp watts 280');
+    expect(html).toContain('If it rains, ski instead');
+    expect(html).not.toContain(NO_SUPPORTING_TEXT);
+  });
+
+  it('marks only the coach suggestion as not agreed', () => {
+    expect(renderGoalsCard([head, ftp, habit]).split('Suggested, not agreed yet')).toHaveLength(2);
+    expect(renderGoalsCard([head, ftp])).not.toContain('Suggested');
+  });
+
+  it('never shows a suggestion without an active parent', () => {
+    expect(renderGoalsCard([g({ id: 'd', status: 'draft' })])).toContain(EMPTY_GOALS_TEXT);
+    expect(renderGoalsCard([{ ...head, status: 'revised' }, habit])).toContain(EMPTY_GOALS_TEXT);
+  });
+
+  it('says how to get supporting goals when an outcome goal has none', () => {
+    expect(renderGoalsCard([head])).toContain(NO_SUPPORTING_TEXT);
+    expect(renderGoalsCard([g({ level: 'process' })])).not.toContain(NO_SUPPORTING_TEXT);
   });
 });
 

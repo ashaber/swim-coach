@@ -11,6 +11,7 @@ from datetime import date, timedelta
 
 import pytest
 
+import swim_coach.load as load_module
 from swim_coach.load import (
     ATL_TIME_CONSTANT_DAYS,
     BASE_DETECTION_LOOKBACK_DAYS,
@@ -1767,3 +1768,51 @@ def test_load_module_has_no_threshold_record_dependency():
     source = inspect.getsource(load_mod)
     assert "ThresholdRecord" not in source
     assert "threshold_record" not in source
+
+
+# --- training_trend ----------------------------------------------------------
+
+TREND_TODAY = date(2027, 1, 2)  # a Saturday; its Monday is 2026-12-28
+
+
+def _trend_workouts(weekly_hours: list[float], sport: str = "bike") -> list:
+    """One workout per week, oldest first, the last entry being the last COMPLETE week."""
+    last = date(2026, 12, 21)
+    return [
+        make_workout(date=last - timedelta(weeks=len(weekly_hours) - 1 - i), sport=sport, distance_m=0, duration_min=h * 60)
+        for i, h in enumerate(weekly_hours) if h > 0
+    ]
+
+
+def _trend(workouts):
+    return load_module.training_trend(workouts, load_module.daily_loads(workouts), TREND_TODAY)
+
+
+def test_training_trend_keeps_the_season_level_through_a_light_spell():
+    trend = _trend(_trend_workouts([7.0] * 14 + [2.0] * 5))
+    assert trend.sustained_hours_per_week == pytest.approx(7.0)
+    assert trend.blocks[-1].hours_per_week == pytest.approx(2.0)
+    assert trend.peak_ctl > trend.current_ctl
+
+
+def test_training_trend_sustained_level_ignores_one_huge_week():
+    assert _trend(_trend_workouts([7.0] * 6 + [21.0] + [7.0] * 6)).sustained_hours_per_week == pytest.approx(7.0)
+
+
+def test_training_trend_leaves_out_the_current_week_and_recovery():
+    workouts = _trend_workouts([6.0] * 12)
+    workouts.append(make_workout(date=TREND_TODAY, sport="bike", distance_m=0, duration_min=600))
+    workouts.append(make_workout(date=date(2026, 12, 22), sport="recovery", distance_m=0, duration_min=600))
+    trend = _trend(workouts)
+    assert trend.blocks[-1].hours_per_week == pytest.approx(6.0)
+    assert trend.blocks[-1].end == date(2026, 12, 27)
+
+
+def test_training_trend_short_or_empty_history_is_honest():
+    assert _trend([]) is None
+    short = _trend(_trend_workouts([5.0] * 3))
+    assert short.sustained_hours_per_week is None and len(short.blocks) == 1
+
+
+def test_training_trend_counts_empty_weeks_as_zero():
+    assert _trend(_trend_workouts([8.0, 0.0, 0.0, 0.0])).blocks[-1].hours_per_week == pytest.approx(2.0)

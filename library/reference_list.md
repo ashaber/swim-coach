@@ -1040,6 +1040,9 @@ Dossier: `research-dossiers/2026-09-23-return-from-layoff.md`. Reuses
 `Mujika & Padilla (2000)` above.
 
 - **✓ Chen Y.T. et al. (2022)** — "Two Weeks of Detraining Reduces Cardiopulmonary Function and Muscular Fitness" — *Eur J Sport Sci*. Grounds `35`.
+- **✓ Almquist N.W. et al. (2020)** — "Effects of Including Sprints in One Weekly Low-Intensity Training Session During the Transition Period of Elite Cyclists" — *Front Physiol*, 11:1000. Grounds `35`.
+- **✓ Rønnestad B.R., Askestad A., Hansen J. (2014)** — "HIT Maintains Performance During the Transition Period and Improves Next Season Performance in Well-Trained Cyclists" — *Eur J Appl Physiol*, 114(9):1831-1839. Grounds `35`.
+- **✓ Sanders D. et al. (2017)** — "Methods of Monitoring Training Load and Their Relationships to Changes in Fitness and Performance in Competitive Road Cyclists" — *Int J Sports Physiol Perform*, 12(5):668-675. Grounds `35`.
 - **✓ Burtscher J. et al. (2022)** — "Cardiorespiratory Fitness Loss in Aging Masters Endurance Athletes" — *Int J Environ Res Public Health*. Grounds `35`.
 - **✓ Głyk W. et al. (2022)** — "12-Week Detraining: Physical Capacity, Power, Speed in Elite Swimmers" — *Int J Environ Res Public Health*. Grounds `35`.
 - **✓ Tsalis G., Mougios V. (2022)** — "Training-Volume Reduction (COVID-19) and Performance in 100m/400m Freestyle" — *Sports*. Grounds `35`.
@@ -1177,7 +1180,7 @@ modality-specific constant.
 
 ### Skate-ski cross-training for a cyclist (grounds `43-skate-ski-cross-training.md`)
 
-- **✓ Spiering B.A., Mujika I., Sharp M.A., Foulis S.A. (2021)** — "Maintaining Physical Performance: The Minimal Dose of Exercise Needed to Preserve Endurance and Strength Over Time" — *J Strength Cond Res*, 35(5):1449-1458. Grounds `43-skate-ski-cross-training.md`.
+- **✓ Spiering B.A., Mujika I., Sharp M.A., Foulis S.A. (2021)** — "Maintaining Physical Performance: The Minimal Dose of Exercise Needed to Preserve Endurance and Strength Over Time" — *J Strength Cond Res*, 35(5):1449-1458. Grounds `43-skate-ski-cross-training.md`, `35`.
 - **✓ Foster C., Hector L.L., Welsh R., Schrager M., Green M.A., Snyder A.C. (1995)** — "Effects of Specific Versus Cross-Training on Running Performance" — *Eur J Appl Physiol*, 70(4):367-372. Grounds `43-skate-ski-cross-training.md`.
 - **✓ Millet G.P., Vleck V.E., Bentley D.J. (2009)** — "Physiological Differences Between Cycling and Running: Lessons from Triathletes" — *Sports Medicine*, 39(3):179-206. Grounds `43-skate-ski-cross-training.md`.
 - **✓ Mujika I., Padilla S. (2000)** — "Detraining: Loss of Training-Induced Physiological and Performance Adaptations" (Parts I and II) — *Sports Medicine*, 30(2):79-87 and 30(3):145-154. Grounds `43-skate-ski-cross-training.md` (full entry above).

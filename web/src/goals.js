@@ -11,14 +11,27 @@ import { parseIsoDate, formatLongDate } from './plan.js';
 
 export const EMPTY_GOALS_TEXT = 'No goals yet — ask the coach to start a goal conversation.';
 
-/** Active goals only; performance/process goals nest under their active
+export const NO_SUPPORTING_TEXT = 'No supporting goals yet — ask the coach to suggest some.';
+
+const SUPPORT_GROUPS = [
+  { level: 'performance', label: 'Targets on the way' },
+  { level: 'process', label: 'What I do each week' },
+  { level: 'outcome', label: 'Also part of this' },
+];
+
+/** Active goals, with performance/process goals nested under their active
  * parent. A child whose parent is not active becomes its own headline so it
- * is never silently dropped. Returns [{ goal, children }]. */
+ * is never silently dropped. A `draft` child (the coach's suggestion, not
+ * agreed yet) shows only under an active parent. Returns [{ goal, children }]. */
 export function buildGoalsCard(goals) {
-  const active = (Array.isArray(goals) ? goals : []).filter((x) => x.status === 'active');
+  const all = Array.isArray(goals) ? goals : [];
+  const active = all.filter((x) => x.status === 'active');
   const ids = new Set(active.map((x) => x.id));
   const heads = active.filter((x) => !x.parent_id || !ids.has(x.parent_id));
-  return heads.map((goal) => ({ goal, children: active.filter((x) => x.parent_id === goal.id) }));
+  return heads.map((goal) => ({
+    goal,
+    children: all.filter((x) => x.parent_id === goal.id && (x.status === 'active' || x.status === 'draft')),
+  }));
 }
 
 function dateLabel(iso) {
@@ -36,17 +49,31 @@ export function formatGoalTarget(goal) {
   return parts.length ? parts.join(' · ') : 'open goal';
 }
 
-function renderGoal(goal, children = []) {
+function renderSupport(children) {
+  return SUPPORT_GROUPS.map(({ level, label }) => {
+    const group = children.filter((c) => c.level === level);
+    return group.length ? `
+          <p class="goal-group">${label}</p>
+          <ul class="goal-children">${group.map((c) => `<li>${renderGoal(c)}</li>`).join('')}</ul>` : '';
+  }).join('');
+}
+
+/** `children` is null for a goal that is itself a supporting goal. */
+function renderGoal(goal, children = null) {
   const minimum = goal.minimum_version
     ? `<p class="goal-line"><span class="goal-k">Bad-week minimum</span> ${esc(goal.minimum_version)}</p>` : '';
   const review = goal.review_on ? `<p class="goal-line">Review by ${esc(dateLabel(goal.review_on))}</p>` : '';
-  const nested = children.length
-    ? `<ul class="goal-children">${children.map((c) => `<li>${renderGoal(c)}</li>`).join('')}</ul>` : '';
+  const plans = (goal.if_then ?? []).map((text) => `<p class="goal-line"><span class="goal-k">Plan</span> ${esc(text)}</p>`).join('');
+  const draft = goal.status === 'draft' ? '<span class="goal-draft">Suggested, not agreed yet</span>' : '';
+  const target = children === null && !goal.metric && !goal.target_date
+    ? '' : `<p class="goal-line goal-target">${esc(formatGoalTarget(goal))}</p>`;
+  let nested = '';
+  if (children?.length) nested = renderSupport(children);
+  else if (children && goal.level === 'outcome') nested = `<p class="goal-line goals-none">${esc(NO_SUPPORTING_TEXT)}</p>`;
   return `
         <div class="goal goal-${esc(goal.level)}" data-goal-id="${esc(goal.id)}">
-          <p class="goal-statement">${esc(goal.statement)}</p>
-          <p class="goal-line goal-target">${esc(formatGoalTarget(goal))}</p>
-          ${minimum}${review}${nested}
+          <p class="goal-statement">${esc(goal.statement)}</p>${draft}
+          ${target}${plans}${minimum}${review}${nested}
         </div>`;
 }
 

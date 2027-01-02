@@ -267,7 +267,7 @@ _GOAL_PROPS: dict[str, Any] = {
 GOAL_TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
         "name": "get_season_review",
-        "description": "Deterministic look-back (races, CTL, volume mix, consistency, health) for the goal interview. Default window: last 12 months. Cite its numbers; never compute your own.",
+        "description": "Deterministic look-back (races, CTL = training load, volume mix, consistency, health) for the goal interview. Default window: last 12 months. Cite its numbers; never compute your own.",
         "input_schema": {"type": "object", "properties": {"start": _prop("string", "ISO date."), "end": _prop("string", "ISO date.")},
                          "required": [], "additionalProperties": False},
     },

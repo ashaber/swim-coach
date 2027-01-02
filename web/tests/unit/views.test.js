@@ -4696,6 +4696,11 @@ describe('renderMacroPlanDetail', () => {
     expect(html).toContain('420'); // authored load_tss
   });
 
+  it('shows race hours next to training hours, never added together', () => {
+    const week = { ...FULL_MACRO.weeks[0], hours: 5, race_hours: 13.5 };
+    expect(renderMacroPlanDetail({ ...FULL_MACRO, weeks: [week] })).toContain('5 + 13.5 race');
+  });
+
   it('marks a week with no authored load_tss as a dash, never a fabricated number', () => {
     const html = renderMacroPlanDetail(FULL_MACRO);
     expect(html).toContain('—</td>');

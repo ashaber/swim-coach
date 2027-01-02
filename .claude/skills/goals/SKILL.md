@@ -42,8 +42,11 @@ numbers: every figure comes from `python -m swim_coach.cli`.
    --target <v> [--target-date YYYY-MM-DD] [--sport bike]`. Report the band
    (realistic / stretch / unlikely / beyond_ceiling) with its evidence. If
    stretch or unlikely: what would you change — date, size or level?
-5. **Converge.** One headline goal plus one to three process goals (link them
-   with `parent_id`). WOOP: the likeliest obstacle, and an if-then plan for
+5. **Converge.** One headline goal. Then **you** write the supporting goals
+   (never ask the athlete to fill in SMART parts): one to three process goals
+   and, where the data gives a real number, one dated performance target. Save
+   them as `status: draft` with `parent_id`; the Plan tab shows them as
+   suggested until the athlete agrees. WOOP: the likeliest obstacle, and an if-then plan for
    it. `minimum_version`: what counts as a win on a bad week.
 6. **Optional SMART.** "Do you want a number and a date, or keep it open?"
    Either is valid; record the real goal (the curiosity behind the number)

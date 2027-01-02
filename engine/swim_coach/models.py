@@ -1357,12 +1357,18 @@ class MacroWeek(BaseModel):
     from an unplanned bad week) -- `check_macro`'s recovery-cadence check
     reads this flag directly rather than trying to infer "recovery" from
     the load numbers alone.
+
+    `race_hours` is the expected duration of any race(s) in the week. When it
+    is set, `hours`/`load_tss` mean training only, so a long race is never
+    mistaken for training volume in the taper check; `None` keeps the older
+    meaning (`hours`/`load_tss` may include a race).
     """
 
     week_start: date
     phase: str
     focus: str
     hours: float | None = None
+    race_hours: float | None = Field(default=None, gt=0)
     load_tss: float | None = None
     ctl_target: float | None = None
     key_sessions: list[str] = Field(default_factory=list)
