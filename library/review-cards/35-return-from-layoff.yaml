@@ -9,6 +9,13 @@ cards:
   recommendation: Frame layoff fitness loss as proportional to training stopped and substantially recoverable,
     not an age-driven permanent drop.
   content_hash: b33ff349905f628014dbf85b3d72baf188c0ca8c8f1d32e1081c32405cdaca64
+- section: reduced-training-is-not-a-layoff-and-ctl-is-not-fitness
+  heading: Reduced training is not a layoff, and CTL is not fitness
+  summary: Endurance holds well on much less volume when some intensity stays; trained cyclists lost about
+    3-5% in three reduced weeks. CTL averages load, so its drop is not a fitness drop.
+  recommendation: Use CTL to pace the return; judge fitness from power or pace at heart rate, races and
+    tests. Never quote a CTL drop as lost fitness.
+  content_hash: a22aed562662c48e4c2f7117d5d19e7cc4bd1745e93f95f9f0ef3000a4db0a85
 - section: detraining-time-course-swim-specific
   heading: 'Detraining time course: swim-specific'
   summary: 12 weeks off cut elite swimmers' threshold speed/power; in the COVID natural experiment, a

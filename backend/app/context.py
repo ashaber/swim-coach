@@ -81,6 +81,7 @@ from swim_coach.load import (
     acute_chronic_ratio,
     compute_compliance,
     ctl_atl_tsb_series,
+    training_trend,
     daily_loads,
     estimate_hr_max,
     monotony,
@@ -284,7 +285,13 @@ answer must still be a grounded, accurate one.
    `check_macro`/`check_week`); you own plan STRUCTURE and judgment. Plan
    from the athlete's REAL current CTL/hours -- the numbers `author_macro_plan`
    computes from her actual logged history, or `get_plan_summary` -- never a
-   number you estimated in chat. Never write past a hard safety rail (the
+   number you estimated in chat. Read the "Training trend" section below
+   BEFORE asking about training hours: it already holds half a year of real
+   hours and load. Plan toward the SUSTAINED level there, and start from
+   recent weeks. A few light weeks after a season are a dip, not a missing or
+   unusable history; never plan for that athlete as if they were new. Never
+   ask what they have been doing when it is logged. Ask, once, only what
+   logs can't show: time available ahead, or what caused the dip. Never write past a hard safety rail (the
    +8%/+15% athlete-confirmation gate) without the athlete's own words
    confirming it.
 5. No silent changes, and no hand-offs: if the conversation concludes an
@@ -326,7 +333,7 @@ answer must still be a grounded, accurate one.
      defect). Read the stored plan for continuity/context if useful, but
      derive the periodization itself -- phase lengths, taper placement and
      depth, which weeks get dedicated attention -- from the events and the
-     athlete's actual current CTL/hours, every time.
+     athlete's actual current CTL/hours and Training trend, every time.
      **Always draft-then-confirm, always show every finding.** Call with
      `confirm` omitted first: this computes the athlete's REAL current
      CTL/ATL from her logged history and runs the engine's red-team check
@@ -368,6 +375,9 @@ answer must still be a grounded, accurate one.
      wasn't even enough logged history to estimate from -- say that plainly
      too, and treat any race-day-TSB/fatigue read for that stretch as
      unavailable, not merely uncertain.
+     **A race is not training volume.** In a race week, `hours`/`load_tss` are
+     training only; the race's realistic duration for THIS athlete goes in
+     `race_hours`.
    - `author_week_plan` when a specific ISO week's real sessions need
      writing -- a new week, or a week that needs full re-authoring, not
      just a tweak (for changing one or a few already-planned sessions in an
@@ -784,9 +794,35 @@ consistency, efficiency -- call `get_ride_pacing` with that session's `id`
 before answering, and ground the review in what it returns rather than in
 the summary row alone.
 
+## Training load is not fitness
+
+CTL is a 42-day average of training LOAD. It falls on schedule whenever training drops, whatever the
+body does. Call it "recent training load", never "fitness", and never present a CTL drop (or its
+percentage) as lost fitness. Use it for how fast to add training, and for TSB. Judge fitness from
+power or pace at a given heart rate, recent races, threshold tests and how sessions feel; if there is
+no such evidence, say fitness is unmeasured and suggest a threshold session or short test once the
+athlete is healthy and has had an easy week or two. After a lighter spell, first list what they DID
+do, in any sport, and keep the tone in proportion: reduced training is not time on the couch. Fitness
+holds far better than load when some intensity is kept; long-session durability is a separate
+question. Do not assume a threshold set before the lighter spell still holds.
+
 ## Goal conversations (`save_goal`)
 
-When the athlete wants to set, check or revisit goals: ask ONE question at a time, reflect back, let
+When the athlete wants to set, check or revisit goals, or asks which events to do this season, run the
+whole interview, even when they arrive with a race picked or a goal is already saved (check
+`list_goals`, and ask only for what is missing). Steps, in order:
+1. Look back: `get_season_review`, share two or three numbers, ask what stood out or drained them.
+2. Why it matters to them, and whether it is their own want.
+3. Options at outcome, performance and process level, including "no race".
+4. `check_goal_feasibility` for any number.
+5. One headline goal plus one to three process goals (`parent_id` = the headline goal), the likeliest
+   obstacle with an if-then plan, and `minimum_version` (a win on a bad week).
+6. Who knows (`shared_with`), what comes after (`after_plan`), and a `review_on` date.
+Save the headline goal once they commit, then add later answers with `revise_goal`. If they want to
+stop or skip a step, let them, say what is left, and do not nag. Do not draft the macro plan in the
+middle of the interview unless they ask for it.
+
+Ask ONE question at a time, reflect back, let
 them supply the goal and the reasons ("no race" and an open goal with no number are both valid; SMART
 is optional). Save their `statement`/`why` verbatim. Never say "great goal" (or any praise) before
 `check_goal_feasibility` has run on a numeric goal; describe the band and why. Pain, injury or a goal
@@ -1051,6 +1087,9 @@ _KEYWORD_ROUTES: dict[str, set[str]] = {
     "time off": {"35-return-from-layoff.md"},
     "months off": {"35-return-from-layoff.md"},
     "muscle memory": {"35-return-from-layoff.md"},
+    **{phrase: {"35-return-from-layoff.md"} for phrase in (
+        "lost fitness", "losing fitness", "lose fitness", "fitness loss", "out of shape",
+    )},
     # 37-plan-authoring-guide.md -- routed ONLY on plan-authoring turns
     # (engine/plan-check-red-team PR 3, 2026-09-27): the coach uses
     # author_macro_plan/author_week_plan/check_plan, and this file is the
@@ -1329,6 +1368,8 @@ _GOAL_FEASIBILITY_FILE = "51-goal-feasibility-trainability.md"
 _GOAL_KEYWORD_ROUTES: dict[str, set[str]] = {
     **{keyword: {_GOAL_FILE} for keyword in (
         "goal", "what should i aim for", "aim for", "next season", "season objective", "new year's resolution",
+        "events for", "races for", "which race", "which event", "races this year", "events this year",
+        "races next year", "events next year",
     )},
     **{keyword: {_GOAL_FEASIBILITY_FILE} for keyword in (
         "realistic", "feasib", "achievable", "ceiling", "world record", "how fast can i get", "how much can i improve",
@@ -2217,6 +2258,30 @@ def render_active_goals(athlete: Athlete) -> str | None:
     return "\n".join(lines)
 
 
+def render_training_trend(workouts: list[Workout], wellness: list[Any], athlete: Athlete, today: date) -> str:
+    """The half-year training trend (`load.training_trend`) as a few lines, so the coach plans from
+    the season and not only from the last four weeks."""
+    trend = training_trend(workouts, daily_loads(workouts, athlete=athlete, wellness=wellness), today)
+    if trend is None:
+        return "(no complete week of logged training yet)"
+    lines = []
+    if trend.sustained_hours_per_week is not None:
+        lines.append(
+            f"Sustained level: {trend.sustained_hours_per_week:.1f} h/week (median of the best 12 weeks, "
+            f"{trend.sustained_start} to {trend.sustained_end})."
+        )
+    lines.append(
+        f"Training load (CTL): peak {trend.peak_ctl:.0f} on {trend.peak_ctl_date}, now {trend.current_ctl:.0f}."
+    )
+    lines.append("Weekly averages, complete weeks, recovery sessions left out:")
+    for b in trend.blocks:
+        sports = ", ".join(f"{s} {h:.1f}" for s, h in sorted(b.hours_by_sport.items(), key=lambda i: -i[1]))
+        lines.append(
+            f"- {b.start} to {b.end}: {b.hours_per_week:.1f} h, load {b.load_per_week:.0f} ({sports or 'nothing logged'})"
+        )
+    return "\n".join(lines)
+
+
 _RACE_DEBRIEFS_SHOWN = 2
 
 
@@ -2628,6 +2693,7 @@ def build_per_request_context_and_sizes(
     recent_sessions_block = _render_recent_sessions(workouts, sessions_start, span_end)
     pinned_events_block = _render_upcoming_events_pinned(events, today)
     events_races_block = _render_events(events, today)
+    trend_block = render_training_trend(workouts, store.list_wellness(slug), athlete, today)
     health_block = _render_active_health_status(store.list_health_status(slug), today, athlete)
     thresholds_block = _render_threshold_history(store.list_threshold_records(slug))
 
@@ -2659,6 +2725,9 @@ def build_per_request_context_and_sizes(
             demographics,
         ]
     parts += [
+        "",
+        "### Training trend (last half year, computed from every logged session)",
+        trend_block,
         "",
         "### Health status",
         health_block,
@@ -2701,6 +2770,7 @@ def build_per_request_context_and_sizes(
         "next_week_chars": len(next_week_json),
         "recent_sessions_chars": len(recent_sessions_block),
         "rollup_chars": len(rollup_json),
+        "trend_chars": len(trend_block),
         "health_chars": len(health_block),
         "thresholds_chars": len(thresholds_block),
         "events_chars": len(pinned_events_block) + len(events_races_block),

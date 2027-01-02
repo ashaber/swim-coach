@@ -745,12 +745,14 @@ def project_macro(
         raise ValueError(f"macro plan ends {authored_end.isoformat()}, before the start date {start.isoformat()}")
     coverage_end = min(end or authored_end, authored_end)
     ctx = _Inputs(athlete, current_ctl, current_atl, start, coverage_end, events, recent_weekly_hours, recent_tss_per_hour, today)
-    loads, estimated, unresolved = _spread_weekly_tss_to_daily(weeks, recent_tss_per_hour)
+    loads, estimated, unresolved = _spread_weekly_tss_to_daily(
+        weeks, recent_tss_per_hour, [e.event_date for e in events if e.active]
+    )
     assumptions = [
         "Each authored week's load is spread evenly over its 7 days, so hard-session count, spacing and monotony are not available for an authored macro.",
     ]
     if estimated:
-        assumptions.append(f"{len(estimated)} week(s) had hours but no load_tss and use hours x recent load per hour.")
+        assumptions.append(f"{len(estimated)} week(s) use hours x load per hour, for training without load_tss or for a race.")
     if unresolved:
         assumptions.append(f"{len(unresolved)} week(s) have neither load_tss nor a usable hours estimate and project as no load.")
     return _assemble(name, weeks, loads, None, macro, ctx, assumptions, coverage_end)

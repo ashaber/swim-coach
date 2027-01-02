@@ -1032,7 +1032,8 @@ function renderRedTeamSection(redTeam) {
 function renderMacroWeekRow(week) {
   const tss = week.load_tss != null ? Math.round(week.load_tss).toLocaleString('en-US') : '—';
   const ctl = week.ctl_target != null ? Math.round(week.ctl_target) : '—';
-  const hours = week.hours != null ? week.hours : '—';
+  const training = week.hours != null ? String(week.hours) : '—';
+  const hours = week.race_hours != null ? `${training} + ${week.race_hours} race` : training;
   return `
         <tr>
           <td>${esc(formatShortDate(parseIsoDate(week.week_start)))}</td>
