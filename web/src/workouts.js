@@ -87,6 +87,15 @@ export function workoutLabel(workout) {
   return discipline?.label || sportLabel(workout.sport, workout.sport_detail);
 }
 
+/** Labels for the sports an athlete has declared: their disciplines ("Skate ski") where they named
+ * any, else the sport. */
+export function declaredSportLabels(sports, disciplines) {
+  return sports.flatMap((sport) => {
+    const named = sportDisciplines(sport).filter((d) => disciplines?.[sport]?.includes(d.value));
+    return named.length > 0 ? named.map((d) => d.label) : [sportLabel(sport)];
+  });
+}
+
 /** null for manual entries (no badge needed) -- a short label for anything
  * imported (.fit/.tcx/.csv or pasted pool-coach text). */
 export function sourceBadge(source) {

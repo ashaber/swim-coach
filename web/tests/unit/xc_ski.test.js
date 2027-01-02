@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { SPORTS, sportDisciplines, sportColorVar, sportCanPushToGarmin, sportUsesPace, sportHasPlannedDistance } from '../../src/sports.js';
-import { sportLabel, workoutLabel } from '../../src/workouts.js';
-import { serializeWorkoutForm, logFormFromDraft } from '../../src/forms.js';
+import { sportLabel, workoutLabel, declaredSportLabels } from '../../src/workouts.js';
+import { serializeWorkoutForm, logFormFromDraft, profileFormFromAthlete } from '../../src/forms.js';
 import { renderSessionIcon } from '../../src/icons.js';
 import { renderWorkoutDetail } from '../../src/views.js';
 import { buildSkiTerrain } from '../../src/analysis.js';
@@ -71,6 +71,14 @@ describe('xc_ski', () => {
     expect(bike).not.toContain('workout:discipline-select');
     const readOnly = renderWorkoutDetail(SKI, { online: true, chat: null, editable: false });
     expect(readOnly).not.toContain('workout:discipline-select');
+  });
+
+  it('lists the disciplines an athlete does on the profile, else the sport', () => {
+    expect(declaredSportLabels(['bike', 'xc_ski'], { xc_ski: ['skate'] })).toEqual(['Bike', 'Skate ski']);
+    expect(declaredSportLabels(['xc_ski'], { xc_ski: ['skate', 'classic'] })).toEqual(['Skate ski', 'Classic ski']);
+    expect(declaredSportLabels(['xc_ski'], undefined)).toEqual(['Cross-country ski']);
+    expect(profileFormFromAthlete({ name: 'A', sports: ['xc_ski'], disciplines: { xc_ski: ['skate'] } }).disciplines)
+      .toEqual({ xc_ski: ['skate'] });
   });
 });
 

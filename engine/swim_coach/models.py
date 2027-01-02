@@ -568,6 +568,25 @@ class Athlete(BaseModel):
         """
         return self.sports if self.sports is not None else ["swim_pool", "swim_ow"]
 
+    # Which disciplines of a sport this athlete does, e.g. {"xc_ski": ["skate"]} (see `DISCIPLINES`).
+    # Additive/optional, no schema_version bump.
+    disciplines: dict[str, list[str]] = Field(default_factory=dict)
+
+    @field_validator("disciplines")
+    @classmethod
+    def _declared_disciplines_exist(cls, value: dict[str, list[str]]) -> dict[str, list[str]]:
+        for sport, names in value.items():
+            allowed = DISCIPLINES.get(sport, ())
+            if any(name not in allowed for name in names):
+                raise ValueError(f"disciplines for {sport!r} must be from {list(allowed)}, got {names!r}")
+        return {sport: list(dict.fromkeys(names)) for sport, names in value.items() if names}
+
+    def usual_discipline(self, sport: str) -> str | None:
+        """The one discipline of `sport` this athlete does, used for a workout whose file does not say.
+        None when they declared none or several, or no longer do the sport."""
+        names = self.disciplines.get(sport, []) if sport in self.effective_sports else []
+        return names[0] if len(names) == 1 else None
+
     lthr_bpm: int | None = None
     # Lactate-threshold heart rate (bpm) -- a physiological anchor the
     # athlete supplies directly (e.g. from a field test, or read off a
@@ -2915,8 +2934,8 @@ class Workout(BaseModel):
     # detail string there would be redundant).
     sport_detail: str | None = None
     # Which discipline of its sport this was, one of `DISCIPLINES[sport]`. `discipline` is what the
-    # device reported (None = it did not say; `sport_detail` keeps the raw value) and is replaced on
-    # re-analysis; `discipline_override` is the athlete/coach's own choice and wins
+    # device reported, else the athlete's only declared one (`Athlete.usual_discipline`), else None;
+    # `sport_detail` keeps the raw device value. It is replaced on re-analysis; `discipline_override` is the athlete/coach's own choice and wins
     # (`effective_discipline`). Additive/optional, no schema_version bump.
     discipline: str | None = None
     discipline_override: str | None = None

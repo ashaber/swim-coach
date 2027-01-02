@@ -1201,6 +1201,15 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                     },
                     "description": "The full list of sports this athlete's own training actually spans -- replaces Athlete.sports wholesale (not a merge/append). Only set this when the athlete's actual sport scope is genuinely changing/being declared for the first time.",
                 },
+                "disciplines": {
+                    "type": "object",
+                    "properties": {
+                        sport: {"type": "array", "items": {"type": "string", "enum": list(names)}}
+                        for sport, names in DISCIPLINES.items()
+                    },
+                    "additionalProperties": False,
+                    "description": "Which forms of a sport the athlete does, when they say so, e.g. {\"xc_ski\": [\"skate\"]} for \"add skate skiing\". Give that sport's full list ([] clears it); the sport itself is added to their sports. With exactly one listed, a synced workout that does not say which is saved as that one.",
+                },
             },
             "required": [],
             "additionalProperties": False,
@@ -3897,7 +3906,7 @@ def _handle_update_athlete_profile(
 ) -> dict[str, Any]:
     """Directly sets one or more low-risk `Athlete` profile fields
     (`ftp_watts`/`lthr_bpm`/`css_pace_s_per_100m`/`carb_tolerance_g_per_hr`/
-    `sports`/`timezone`) -- the tool that was simply missing before this build (see `ThresholdRecord`'s own
+    `sports`/`disciplines`/`timezone`) -- the tool that was simply missing before this build (see `ThresholdRecord`'s own
     docstring: `record_health_status`/`create_event` existed as real coach
     tools, but nothing let the coach set `Athlete.ftp_watts`/`sports` at
     all). Same direct-persist (no draft/confirm step) posture
@@ -3916,7 +3925,7 @@ def _handle_update_athlete_profile(
         return {
             "error": (
                 "nothing to update: give a profile field (ftp_watts, lthr_bpm, css_pace_s_per_100m, "
-                "carb_tolerance_g_per_hr, sports, timezone) or, for a preference, use save_athlete_note"
+                "carb_tolerance_g_per_hr, sports, disciplines, timezone) or, for a preference, use save_athlete_note"
             )
         }
 
@@ -3982,6 +3991,15 @@ def _handle_update_athlete_profile(
             return {"error": f"invalid sports {sports!r}; must be a non-empty list of valid sport values"}
         updates["sports"] = sports
 
+    if "disciplines" in input_data:
+        declared = input_data["disciplines"]
+        if not isinstance(declared, dict) or not declared or any(
+            sport not in DISCIPLINES or not isinstance(names, list) or any(n not in DISCIPLINES[sport] for n in names)
+            for sport, names in declared.items()
+        ):
+            return {"error": f"invalid disciplines {declared!r}; allowed per sport: {DISCIPLINES}"}
+        updates["disciplines"] = declared
+
     if "timezone" in input_data:
         tz_name = input_data["timezone"]
         try:
@@ -4000,7 +4018,8 @@ def _handle_update_athlete_profile(
     # Anything that is not a profile field (a preferred name, an equipment or style preference ...)
     # is a durable PREFERENCE: remember it as a note instead of rejecting the call.
     profile_fields = (
-        "ftp_watts", "lthr_bpm", "css_pace_s_per_100m", "carb_tolerance_g_per_hr", "sports", "timezone",
+        "ftp_watts", "lthr_bpm", "css_pace_s_per_100m", "carb_tolerance_g_per_hr", "sports", "disciplines",
+        "timezone",
     )
     unknown = {k: v for k, v in input_data.items() if k not in profile_fields and k != "confirm"}
     note_texts: list[str] = []
@@ -4015,7 +4034,7 @@ def _handle_update_athlete_profile(
         return {
             "error": (
                 "nothing to update: the profile fields are ftp_watts, lthr_bpm, css_pace_s_per_100m, "
-                "carb_tolerance_g_per_hr, sports and timezone. For a preference or any other fact about the "
+                "carb_tolerance_g_per_hr, sports, disciplines and timezone. For a preference or any other fact about the "
                 "athlete, use save_athlete_note."
             )
         }
@@ -4026,6 +4045,15 @@ def _handle_update_athlete_profile(
         log.error("storage read failed", what='athlete profile', exc_info=True)
         return storage_error("athlete profile", exc)
 
+    if "disciplines" in updates:
+        # Merged per sport (an empty list clears that sport's), and naming a discipline declares its
+        # sport, so "add skate skiing" never needs the full sports list restated.
+        declared = updates["disciplines"]
+        updates["disciplines"] = {k: v for k, v in {**athlete.disciplines, **declared}.items() if v}
+        sports = updates.get("sports") or athlete.effective_sports
+        added = [sport for sport, names in declared.items() if names and sport not in sports]
+        if added:
+            updates["sports"] = [*sports, *added]
     for field, val in updates.items():
         setattr(athlete, field, val)
     saved_as_notes: list[str] = []

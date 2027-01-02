@@ -235,3 +235,23 @@ def test_week_generator_never_schedules_skiing_on_its_own() -> None:
 ])
 def test_ski_health_terms_are_detected_for_skiers(text: str) -> None:
     assert compile_terms(sport_terms(["xc_ski"])).search(text)
+
+
+def _athlete(**fields) -> Athlete:
+    return Athlete.model_validate({"id": str(uuid.uuid4()), "slug": "a", "name": "A", **fields})
+
+
+@pytest.mark.parametrize("sports,disciplines,expected", [
+    (["bike", "xc_ski"], {"xc_ski": ["skate"]}, "skate"),
+    (["xc_ski"], {"xc_ski": ["skate", "classic"]}, None),  # does both: the workout has to say
+    (["xc_ski"], {}, None),
+    (["bike"], {"xc_ski": ["skate"]}, None),  # no longer one of this athlete's sports
+])
+def test_only_a_single_declared_discipline_is_the_usual_one(sports, disciplines, expected) -> None:
+    assert _athlete(sports=sports, disciplines=disciplines).usual_discipline("xc_ski") == expected
+
+
+@pytest.mark.parametrize("disciplines", [{"xc_ski": ["telemark"]}, {"bike": ["skate"]}])
+def test_an_athlete_cannot_declare_an_unknown_discipline(disciplines) -> None:
+    with pytest.raises(ValueError, match="discipline"):
+        _athlete(disciplines=disciplines)
