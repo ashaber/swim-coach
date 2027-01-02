@@ -114,8 +114,8 @@ def enrich_draft(
             athlete, draft.date, draft.sport, workout_id or uuid4(), draft.series
         )
 
-    if draft.discipline is None and draft.sport in DISCIPLINES:
-        draft.discipline = store.load_athlete(athlete).usual_discipline(draft.sport)
+    if draft.sport in DISCIPLINES:
+        draft.fill_usual_discipline(store.load_athlete(athlete))
 
     workout = draft.to_workout(athlete_id=uuid4(), workout_id=workout_id)
     ctx = build_analysis_context(store, athlete, workout, series=draft.series, elapsed_min=draft.elapsed_min)

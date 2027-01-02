@@ -890,6 +890,8 @@ def _cmd_ingest(args: argparse.Namespace, store: StoreInterface) -> int:
             athlete = store.load_athlete(slug)
         except Exception as exc:  # noqa: BLE001
             return _error_from_exception(_error_label(store, slug, "profile.yaml"), exc)
+        draft.fill_usual_discipline(athlete)
+        output["discipline"] = draft.discipline
 
         try:
             workout = _build_workout_from_draft(draft, athlete.id, raw_ref=draft.raw_ref)

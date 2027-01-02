@@ -1148,7 +1148,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "description": (
             "Directly set one or more low-risk athlete-profile fields: "
             "ftp_watts, lthr_bpm, css_pace_s_per_100m, carb_tolerance_g_per_hr, "
-            "sports, or timezone (IANA name). Anything ELSE the athlete tells you (a preferred name, an equipment or style "
+            "sports, disciplines (skate / classic skiing), or timezone (IANA name). Anything ELSE the athlete tells you (a preferred name, an equipment or style "
             "preference ...) is saved as a durable note automatically -- never refused. This is "
             "the tool that actually changes what zones.py/load.py resolve "
             "this athlete's zones/load from -- call it AFTER you've judged "
@@ -1208,7 +1208,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                         for sport, names in DISCIPLINES.items()
                     },
                     "additionalProperties": False,
-                    "description": "Which forms of a sport the athlete does, when they say so, e.g. {\"xc_ski\": [\"skate\"]} for \"add skate skiing\". Give that sport's full list ([] clears it); the sport itself is added to their sports. With exactly one listed, a synced workout that does not say which is saved as that one.",
+                    "description": "Which forms of a sport the athlete does, when they say so, e.g. {\"xc_ski\": [\"skate\"]} for \"I only skate ski\". This REPLACES that sport's list, so to ADD one send the ones already on the profile plus the new one ([] clears it); the sport itself is added to their sports. With exactly one listed, a synced workout that does not say which is saved as that one.",
                 },
             },
             "required": [],
@@ -5460,6 +5460,7 @@ def _handle_pull_activity_stream(
             workout.laps = draft.laps
             workout.sport_detail = draft.sport_detail
             workout.device_dynamics = draft.device_dynamics
+            draft.fill_usual_discipline(store.load_athlete(slug))
             workout.discipline = draft.discipline
         store.save_series(slug, workout.date, workout.sport, workout.id, draft.series)
         workout.analytics = new_analytics

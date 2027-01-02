@@ -764,6 +764,19 @@ def test_ingest_csv_with_save_persists_workout(athlete_tree, capsys):
     assert workouts[0].athlete_id == athlete_tree["athlete"].id
 
 
+def test_ingest_save_fills_the_athletes_usual_discipline(athlete_tree, capsys):
+    store, slug = athlete_tree["store"], athlete_tree["slug"]
+    athlete = store.load_athlete(slug)
+    athlete.sports, athlete.disciplines = ["xc_ski"], {"xc_ski": ["skate"]}
+    store.save_athlete(athlete)
+    fit = FIXTURES_DIR / "fit" / "real_xc_ski_flat.fit"  # the device did not say skate or classic
+
+    assert _run(athlete_tree["base_dir"], "ingest", "--athlete", slug, "--file", str(fit), "--save") == 0
+
+    assert _out(capsys)["discipline"] == "skate"
+    assert [w.discipline for w in store.list_workouts(slug)] == ["skate"]
+
+
 def test_ingest_overrides_date_and_sport(athlete_tree, capsys):
     csv_path = FIXTURES_DIR / "csv" / "sample_garmin_export.csv"
     code = _run(
