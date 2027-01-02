@@ -76,7 +76,8 @@ def revise_goal(
     history: FeasibilityHistory | None = None, **changes: Any,
 ) -> Goal:
     """Replace a goal without deleting it: build a new `Goal` from the old one plus `changes`
-    (fresh id, `created=today`), mark the old one `revised` with `retired_by` set. The new goal
+    (fresh id, `created=today`), mark the old one `revised` with `retired_by` set, and
+    re-point goals that served the old one (`parent_id`) at the new one. The new goal
     is validated before anything is mutated, so a bad revision leaves the athlete untouched.
     Same hard feasibility rail as `add_goal`; a changed metric/target/date drops the old
     `feasibility_ack` unless `changes` supplies a new one."""
@@ -94,6 +95,9 @@ def revise_goal(
     _enforce_feasibility(athlete, new, feasibility, today, history)
     old.status = "revised"
     old.retired_by = new.id
+    for child in athlete.goals:
+        if child.parent_id == old.id:
+            child.parent_id = new.id
     athlete.goals.append(new)
     return new
 

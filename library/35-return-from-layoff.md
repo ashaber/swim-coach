@@ -48,6 +48,35 @@ volume-ramp template below, expect fitness loss to track how much volume
 actually stopped, not a fixed age-based rate — and expect it to be
 substantially recoverable, not a permanent ratchet down.
 
+## Reduced training is not a layoff, and CTL is not fitness
+
+`[ADAPTED: general-endurance] Confidence: medium.` `Spiering et al. (2021)`,
+a narrative review, found endurance performance in GENERAL populations held
+for up to 15 weeks with volume cut 33-66%, or frequency cut to 2 sessions a
+week, as long as intensity was kept; it says data are insufficient for
+athletes. **Test:** after a reduced block that kept some intensity, power at
+a given heart rate should be close to its value before the block.
+
+`[ADAPTED: cycling] Confidence: medium.` Trained cyclists lose some
+threshold power, not most of it. `Almquist et al. (2020)`: 16 elite men cut
+load ~60% for 3 weeks; VO2max was unchanged, power at 4 mmol/L fell 4-5%,
+and 20-minute power fell 3% on easy riding alone but held with sprints in one
+weekly session. `Rønnestad et al. (2014)`: over an 8-week transition, one
+hard session every 7-10 days kept threshold power and 40-minute power clearly
+better than easy riding alone (n = 13). **Test:** a threshold session after a
+3-8 week reduced block should land within about 10% of the earlier value.
+
+`[ADAPTED: cycling] Confidence: medium.` Training load does relate to change
+in submaximal fitness (`Sanders et al. (2017)`: r = .54-.81 over 10 weeks,
+n = 15), so CTL is informative, but a correlation across riders does not make
+a CTL drop of X% a fitness drop of X%. **Test:** compare the CTL drop with
+the change in tested threshold power after the next reduced block.
+
+`Coach judgment:` CTL is a weighted average of recent load, so it falls on a
+fixed schedule whatever the body does. Use it to set how fast to add
+training; judge fitness from power or pace at heart rate, races and tests.
+Long-session durability is not measured by any of these and may fall more.
+
 ## Detraining time course: swim-specific
 
 `[EVIDENCE: swim] Confidence: medium.` `Głyk et al. (2022)` found 12 weeks

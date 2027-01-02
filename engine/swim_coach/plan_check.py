@@ -47,6 +47,7 @@ the evidence band, never pick a length for the coach.
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Literal
@@ -374,8 +375,22 @@ def _project_ctl_atl_tsb(
     return series
 
 
+def _race_load(week: MacroWeek, recent_tss_per_hour: float | None) -> float | None:
+    """Estimated load of the week's race(s): `race_hours` at the athlete's own recent
+    load per hour, else at the week's own authored rate. `None` when neither exists."""
+    if week.race_hours is None:
+        return None
+    if recent_tss_per_hour is not None:
+        return week.race_hours * recent_tss_per_hour
+    if week.load_tss is not None and week.hours:
+        return week.race_hours * week.load_tss / week.hours
+    return None
+
+
 def _spread_weekly_tss_to_daily(
-    weeks: list[MacroWeek], recent_tss_per_hour: float | None = None
+    weeks: list[MacroWeek],
+    recent_tss_per_hour: float | None = None,
+    race_dates: Collection[date] = (),
 ) -> tuple[dict[date, float], set[date], set[date]]:
     """Planned weekly load, spread evenly across that week's 7 days --
     the approved plan's own explicit instruction ("spread evenly per day
@@ -398,6 +413,11 @@ def _spread_weekly_tss_to_daily(
     `_check_bike_weeks_missing_load` is a separate, independent finding for
     a bike week missing this data, not this function's job.
 
+    A week's `race_hours` load (`_race_load`) lands on the matching
+    `race_dates` (split evenly when there are several; the week's last day
+    when none match), never spread over the days before the race. A race load
+    that can't be estimated makes the week unresolved, same rule as above.
+
     Returns `(daily_loads_by_date, estimated_week_starts,
     unresolved_week_starts)`.
     """
@@ -416,6 +436,17 @@ def _spread_weekly_tss_to_daily(
         daily = total / 7.0
         for offset in range(7):
             out[week.week_start + timedelta(days=offset)] = daily
+        if week.race_hours is None:
+            continue
+        race_load = _race_load(week, recent_tss_per_hour)
+        if race_load is None:
+            unresolved_week_starts.add(week.week_start)
+            continue
+        estimated_week_starts.add(week.week_start)
+        week_end = week.week_start + timedelta(days=6)
+        days = sorted({d for d in race_dates if week.week_start <= d <= week_end}) or [week_end]
+        for day in days:
+            out[day] += race_load / len(days)
     return out, estimated_week_starts, unresolved_week_starts
 
 
@@ -527,7 +558,7 @@ def check_macro(
     plan_end_exclusive = weeks[-1].week_start + timedelta(days=7)
 
     daily_loads_by_date, estimated_week_starts, unresolved_week_starts = _spread_weekly_tss_to_daily(
-        weeks, recent_tss_per_hour
+        weeks, recent_tss_per_hour, [e.event_date for e in active_events]
     )
     projection_end = max(plan_end_exclusive - timedelta(days=1), today)
     series = _project_ctl_atl_tsb(
@@ -763,7 +794,11 @@ def _check_taper_and_race_day(
         findings.extend(_check_one_event_taper(weeks, event))
         if skip_tsb:
             continue
-        tsb_reading = series_by_date.get(event.event_date)
+        # A race load sits on race day itself, so form is read the evening before.
+        race_week = _week_for_date(weeks, event.event_date)
+        race_load_on_day = race_week is not None and race_week.race_hours is not None
+        reading_date = event.event_date - timedelta(days=1 if race_load_on_day else 0)
+        tsb_reading = series_by_date.get(reading_date)
         if tsb_reading is not None:
             _ctl, _atl, tsb = tsb_reading
             if not (RACE_DAY_TSB_BAND["low"] <= tsb <= RACE_DAY_TSB_BAND["high"]):
@@ -793,7 +828,7 @@ def _check_taper_and_race_day(
                         id=f"race-day-tsb-{event.id}",
                         severity=severity,
                         evidence=(
-                            f"Projected TSB on {event.event_date.isoformat()} ({event.name}) is "
+                            f"Projected TSB on {reading_date.isoformat()} ({event.name}) is "
                             f"{tsb:.1f}, outside the {RACE_DAY_TSB_BAND['low']:.0f} to "
                             f"{RACE_DAY_TSB_BAND['high']:.0f} race-day band (library/22)."
                             + (
@@ -941,7 +976,8 @@ def _week_volume(week: MacroWeek) -> float | None:
     """Volume proxy for the load-based taper check: `hours` when set
     (Neary et al.'s own studies measure a literal VOLUME cut, not a TSS
     figure), else `load_tss` as a fallback, else `None` -- never a
-    fabricated number. `None` here is a real "no usable data," not a
+    fabricated number. `race_hours` is never counted: a race is not training
+    volume. `None` here is a real "no usable data," not a
     zero -- callers must skip rather than treat it as zero volume."""
     if week.hours is not None:
         return week.hours
@@ -1005,7 +1041,15 @@ def _check_one_event_taper(weeks: list[MacroWeek], event: Event) -> list[PlanChe
                     f"{event.name} ({event.event_date.isoformat()})."
                 ),
                 consequence="The athlete races carrying full (or rising) training fatigue, not freshness.",
-                fix="Cut race week's volume below the recent build peak.",
+                fix=(
+                    "Cut race week's volume below the recent build peak."
+                    + (
+                        ""
+                        if race_week.race_hours is not None
+                        else " If these hours include the race itself, put the race in "
+                        "`race_hours` and keep only training in `hours`/`load_tss`."
+                    )
+                ),
             )
         ]
     if cut_fraction < cut_min:

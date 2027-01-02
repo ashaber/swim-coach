@@ -629,3 +629,81 @@ def test_goal_reality_structured_goal_uses_feasibility_bands():
     finding = _goal_finding(_plan_no_goal_text(), athlete)
     assert finding is not None and finding.severity == "high" and "beyond_ceiling" in finding.evidence
     assert "library/51" in finding.fix
+
+
+# ============================================================================
+# race_hours: a race is not training volume
+# ============================================================================
+
+RACE_DATE = date(2027, 7, 17)
+RACE_MONDAY = date(2027, 7, 12)
+
+
+def _ultra_weeks(**race_week) -> list[MacroWeek]:
+    build = [
+        MacroWeek(week_start=RACE_MONDAY - timedelta(weeks=i), phase="build", focus="build", hours=h)
+        for i, h in ((4, 9.5), (3, 10.5), (2, 10.0), (1, 9.0))
+    ]
+    return build + [MacroWeek(week_start=RACE_MONDAY, phase="Race", focus="race", **race_week)]
+
+
+def _ultra_report(weeks: list[MacroWeek]):
+    event = _event(name="Ultra", event_date=RACE_DATE, target_metric="distance_m", target_value=None, distance_m=168000)
+    return check_macro(
+        _macro(weeks), _athlete(), current_ctl=60.0, current_atl=60.0, recent_weekly_hours=[12.0],
+        recent_tss_per_hour=45.0, events=[event], today=date(2027, 6, 14),
+    )
+
+
+def _taper_findings(report) -> list:
+    return [f for f in report.findings if f.id.startswith("taper-")]
+
+
+def test_race_hours_are_not_counted_as_race_week_training_volume():
+    assert _taper_findings(_ultra_report(_ultra_weeks(hours=5.0, race_hours=13.5))) == []
+
+
+def test_race_counted_in_hours_still_flags_and_the_fix_names_race_hours():
+    (finding,) = _taper_findings(_ultra_report(_ultra_weeks(hours=18.5)))
+    assert finding.id.startswith("taper-load-increased-")
+    assert "race_hours" in finding.fix
+
+
+def test_too_much_training_in_race_week_still_flags_when_race_hours_is_set():
+    (finding,) = _taper_findings(_ultra_report(_ultra_weeks(hours=12.0, race_hours=13.5)))
+    assert finding.id.startswith("taper-load-increased-")
+    assert "race_hours" not in finding.fix
+
+
+def test_race_load_lands_on_race_day_not_on_the_days_before():
+    week = MacroWeek(week_start=RACE_MONDAY, phase="Race", focus="race", hours=7.0, race_hours=10.0)
+    loads, estimated, unresolved = _spread_weekly_tss_to_daily([week], 50.0, [RACE_DATE])
+    assert loads[RACE_DATE] == pytest.approx(50.0 + 500.0)
+    assert loads[RACE_DATE - timedelta(days=1)] == pytest.approx(50.0)
+    assert loads[RACE_DATE + timedelta(days=1)] == pytest.approx(50.0)
+    assert estimated == {RACE_MONDAY} and not unresolved
+
+
+def test_race_load_without_any_rate_is_unresolved_never_silently_zero():
+    week = MacroWeek(week_start=RACE_MONDAY, phase="Race", focus="race", load_tss=200.0, race_hours=10.0)
+    _loads, _estimated, unresolved = _spread_weekly_tss_to_daily([week], None, [RACE_DATE])
+    assert unresolved == {RACE_MONDAY}
+
+
+def test_race_load_falls_back_to_the_weeks_own_rate():
+    week = MacroWeek(week_start=RACE_MONDAY, phase="Race", focus="race", hours=4.0, load_tss=200.0, race_hours=10.0)
+    loads, _estimated, unresolved = _spread_weekly_tss_to_daily([week], None, [RACE_DATE])
+    assert loads[RACE_DATE] == pytest.approx(200.0 / 7 + 500.0) and not unresolved
+
+
+def test_race_day_form_ignores_the_race_own_load():
+    def tsb_findings(race_hours: float) -> list[str]:
+        report = _ultra_report(_ultra_weeks(hours=5.0, race_hours=race_hours))
+        return [f.evidence for f in report.findings if f.id.startswith("race-day-tsb-")]
+
+    assert tsb_findings(1.0) == tsb_findings(14.0)
+
+
+def test_race_hours_must_be_positive():
+    with pytest.raises(ValueError):
+        MacroWeek(week_start=RACE_MONDAY, phase="Race", focus="race", race_hours=0)

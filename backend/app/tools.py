@@ -768,21 +768,30 @@ MACRO_WEEK_SCHEMA: dict[str, Any] = {
         "hours": {
             "type": "number",
             "description": (
-                "Planned total training hours this week, across every sport. Set this (never load_tss "
-                "alone) for a bike-primary week -- bike volume is never recorded in meters."
+                "Planned total training hours this week, across every sport, NOT counting a race (that "
+                "goes in race_hours). Set this (never load_tss alone) for a bike-primary week -- bike "
+                "volume is never recorded in meters."
+            ),
+        },
+        "race_hours": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": (
+                "Expected duration in hours of any race this week. Omit when there is no race. The taper "
+                "check then compares training only, and the race's load lands on race day."
             ),
         },
         "load_tss": {
             "type": "number",
             "description": (
-                "Planned total training load for this week (TSS-like AU), if you have a real number in "
-                "mind. At least one of hours/load_tss should be set, or check_macro's CTL/TSB projection "
+                "Planned training load for this week (TSS-like AU), not counting a race_hours race, if you "
+                "have a real number in mind. At least one of hours/load_tss should be set, or check_macro's CTL/TSB projection "
                 "and hours-reality checks have nothing to read for this week."
             ),
         },
         "ctl_target": {
             "type": "number",
-            "description": "Target CTL (fitness) by the end of this week -- check_macro's ramp check reads this week-over-week.",
+            "description": "Target CTL (recent training load, not measured fitness) by the end of this week -- check_macro's ramp check reads this week-over-week.",
         },
         "key_sessions": {
             "type": "array",
@@ -8685,6 +8694,7 @@ def _macro_weeks_json(
             "phase": w.phase,
             "focus": w.focus,
             "hours": w.hours,
+            "race_hours": w.race_hours,
             "load_tss": w.load_tss,
             "load_tss_estimate": (
                 round(w.hours * recent_tss_per_hour, 1)

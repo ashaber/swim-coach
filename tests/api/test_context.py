@@ -4,6 +4,7 @@ and keyword routing must pick sensible library files."""
 
 from __future__ import annotations
 
+import inspect
 import re
 import json
 import uuid
@@ -2245,3 +2246,43 @@ def test_bike_gear_files_are_bike_sport_scoped() -> None:
 
     for name in (_TIRE_FILE, _SETUP_FILE, _CLOTHING_FILE_NAME, _FIT_FILE):
         assert context_module._LIBRARY_FILE_SPORT_SCOPE[name] == frozenset({"bike"})
+
+
+_GOAL_SETTING_FILE = "50-goal-setting.md"
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Help me think through events for this year",
+        "Which race should I do in July?",
+        "What events this year make sense for me?",
+        "I want to set my 2027 goals",
+    ],
+)
+def test_choosing_events_reaches_the_goal_library(message: str) -> None:
+    assert _GOAL_SETTING_FILE in route_library_files(message, athlete_sports=["bike"])
+
+
+def test_lost_fitness_question_reaches_the_layoff_file() -> None:
+    assert "35-return-from-layoff.md" in route_library_files("Have I lost fitness?", athlete_sports=["bike"])
+
+
+def test_goal_interview_rules_cover_every_step() -> None:
+    import app.context as context_module
+
+    source = inspect.getsource(context_module)
+    section = source.split("## Goal conversations")[1].split("## Post-race interview")[0]
+    for needle in (
+        "get_season_review", "check_goal_feasibility", "process goals", "if-then", "minimum_version",
+        "shared_with", "after_plan", "review_on", "ONE question at a time", "already saved",
+    ):
+        assert needle in section, needle
+
+
+def test_training_load_rule_says_ctl_is_not_fitness() -> None:
+    import app.context as context_module
+
+    section = inspect.getsource(context_module).split("## Training load is not fitness")[1].split("\n## ")[0]
+    assert 'Call it "recent training load", never "fitness"' in section
+    assert "first list what they DID" in section

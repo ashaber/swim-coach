@@ -180,3 +180,11 @@ def test_validate_cli_covers_goals(tmp_path, capsys, monkeypatch):
     path.write_text(yaml.safe_dump(data))
     assert main(["--base-dir", str(tmp_path), "validate", "--athlete", "andrew"]) == 1
     assert "error" in json.loads(capsys.readouterr().out.strip())
+
+
+def test_revise_repoints_goals_that_served_the_old_one():
+    a = _athlete()
+    parent = add_goal(a, _goal(a))
+    child = add_goal(a, _goal(a, level="process", parent_id=parent.id))
+    new = revise_goal(a, parent.id, today=date(2027, 1, 5), minimum_version="one ride")
+    assert child.parent_id == new.id
