@@ -1258,7 +1258,7 @@ def _save_week_with_session(athlete_tree, iso_week, **session_overrides):
 def test_validate_load_model_matched_workout_reports_delta(athlete_tree, capsys):
     slug = athlete_tree["slug"]
     session = _save_week_with_session(athlete_tree, "2026-W22")
-    # A swim's planned rate does not depend on its zone, so the same minutes give no difference.
+    # Rated RPE 8 (Z4) against a planned Z3 hour: 55 / 50 is 10% over.
     _save_workout(
         athlete_tree,
         date=session.date,
@@ -1275,8 +1275,8 @@ def test_validate_load_model_matched_workout_reports_delta(athlete_tree, capsys)
     assert result["athlete"] == slug
     assert result["scanned"] == 1
     assert result["matched"] == 1
-    assert result["mean_delta_pct"] == pytest.approx(0.0)
-    assert result["median_delta_pct"] == pytest.approx(0.0)
+    assert result["mean_delta_pct"] == pytest.approx(10.0)
+    assert result["median_delta_pct"] == pytest.approx(10.0)
     assert result["pct_within_20pct_band"] == 100.0
 
 

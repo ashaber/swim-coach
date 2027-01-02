@@ -396,9 +396,13 @@ PLANNED_LOAD_PER_HOUR_BY_SPORT = {"swim_pool": 60.0, "swim_ow": 65.0, "strength"
 
 
 def planned_load_per_hour(sport: str, zone: object) -> float:
-    """Load one hour of a planned session is expected to cost."""
-    by_sport = PLANNED_LOAD_PER_HOUR_BY_SPORT.get(sport)
-    return PLANNED_LOAD_PER_HOUR.get(zone, PLANNED_LOAD_PER_HOUR_NO_ZONE) if by_sport is None else by_sport
+    """Load one hour of a session costs, planned or known only by its rating. A sport with its own
+    rate has it at an easy (Z2 or no) zone and moves with the zone as riding does; recovery is flat."""
+    rate = PLANNED_LOAD_PER_HOUR.get(zone, PLANNED_LOAD_PER_HOUR_NO_ZONE)
+    own = PLANNED_LOAD_PER_HOUR_BY_SPORT.get(sport)
+    if own is None:
+        return rate
+    return own if sport == "recovery" else own * rate / PLANNED_LOAD_PER_HOUR["Z2"]
 
 
 def session_target_load_au(session: Session, athlete: Athlete) -> float:
@@ -413,19 +417,6 @@ def rated_load(sport: str, duration_min: float, rpe: float) -> float:
     RPE (`ZONE_ASSUMED_RPE`) is nearest."""
     zone = min(ZONE_ASSUMED_RPE, key=lambda z: abs(ZONE_ASSUMED_RPE[z] - rpe))
     return duration_min / 60.0 * planned_load_per_hour(sport, zone)
-
-
-def comparable_load(workout: Workout, athlete: Athlete) -> float:
-    """A done workout's load from that workout alone, for comparing with a planned target. Power and
-    swim pace are measured; otherwise the rating, or an easy session when there is none."""
-    load = session_load(
-        workout, sex=athlete.sex, css_pace_s_per_100m=athlete.css_pace_s_per_100m, ftp_watts=athlete.ftp_watts
-    )
-    if load.tier in ("power_tss", "pace_if"):
-        return load.value
-    if workout.rpe is not None:
-        return rated_load(workout.sport, workout.duration_min, workout.rpe)
-    return workout.duration_min / 60.0 * planned_load_per_hour(workout.sport, None)
 
 
 def estimate_hr_max(workouts: list[Workout]) -> float | None:
@@ -762,13 +753,14 @@ def session_load(
     applies it as the mean %HRR of every minute). Numbering below is
     historical.
 
-    1. **sRPE** (`duration_min * rpe`) when `workout.rpe` is set and no
+    1. **sRPE** when `workout.rpe` is set and no
        measured tier (power, HR, swim pace) is reachable -- the original
        Foster session-RPE model. When `hr_max`, `hr_rest` (`hr_max >
        hr_rest`) and `lthr_bpm` are all known (but no avg HR, else tier 3
        would have fired), the value is refined onto the normalized scale
        via `_srpe_via_hrr_normalization` (RPE -> %HRR through
-       `RPE_TO_HRR_POINTS`); otherwise raw `duration_min * rpe`.
+       `RPE_TO_HRR_POINTS`); otherwise `rated_load`, the same scale from the
+       rating alone (raw minutes x RPE read 6x higher than every other tier).
     2. **Power-based TSS** (bike, Build I -- see `BIKE_TSS_INTENSITY_
        EXPONENT`'s own citation comment above) when `workout.analytics.
        normalized_power_w` and a positive `ftp_watts` are both available.
@@ -813,7 +805,7 @@ def session_load(
        never simply absent from a load total for lack of one specific
        signal. When `hr_max`/`hr_rest`/`lthr_bpm` context exists the assumed
        RPE is normalized onto the 100-per-threshold-hour scale like the
-       other tiers; otherwise raw `duration_min * 5` (unchanged).
+       other tiers; otherwise an easy hour of that sport (`planned_load_per_hour`).
     """
     if (
         workout.analytics is not None
@@ -863,7 +855,7 @@ def session_load(
                 ),
                 tier="srpe",
             )
-        return SessionLoad(value=workout.duration_min * workout.rpe, tier="srpe")
+        return SessionLoad(value=rated_load(workout.sport, workout.duration_min, workout.rpe), tier="srpe")
 
     if _has_lthr_context(hr_max, hr_rest, lthr_bpm):
         # Same normalized scale as the other tiers (100 = one hour at
@@ -880,7 +872,7 @@ def session_load(
             tier="duration",
         )
     return SessionLoad(
-        value=workout.duration_min * DURATION_ONLY_ASSUMED_INTENSITY, tier="duration"
+        value=workout.duration_min / 60.0 * planned_load_per_hour(workout.sport, None), tier="duration"
     )
 
 
@@ -1709,8 +1701,8 @@ def compliance_by_load(
     `planned_sessions` -- no sport filter (unlike `compliance()`'s
     {swim_pool, swim_ow} allowlist): every session, of any sport, gets a
     load projection, so there's no "not comparable" case to exclude.
-    completed_au = sum of `comparable_load(w, athlete)` across ALL `workouts`: this function has no
-    workout history for the HR tier, and both sides must be on one scale.
+    completed_au = sum of `session_load` across ALL `workouts`, without the HR tier (this function has
+    no workout history for it).
 
     Returns ``completed_au / planned_au * 100``, or ``None`` if nothing was
     planned (``planned_sessions`` is empty -- `session_target_load_au` is
@@ -1731,7 +1723,12 @@ def compliance_by_load(
     planned_au = sum(session_target_load_au(s, athlete) for s in planned_sessions)
     if planned_au == 0:
         return None
-    completed_au = sum(comparable_load(w, athlete) for w in workouts)
+    completed_au = sum(
+        session_load(
+            w, sex=athlete.sex, css_pace_s_per_100m=athlete.css_pace_s_per_100m, ftp_watts=athlete.ftp_watts
+        ).value
+        for w in workouts
+    )
     return completed_au / planned_au * 100
 
 

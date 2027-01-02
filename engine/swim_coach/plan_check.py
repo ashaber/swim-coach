@@ -55,7 +55,15 @@ from typing import Literal
 from swim_coach.adapt import SINGLE_SESSION_STEP_CAP
 from swim_coach.event_groups import planning_targets
 from swim_coach.feasibility import FeasibilityHistory, goal_feasibility
-from swim_coach.load_ramp import RampContext, RampFlag, season_ramp_flag, week_ramp_flags
+from swim_coach.load_ramp import (
+    NOT_TRAINING_KINDS,
+    RIDE_SPORTS,
+    RampContext,
+    RampFlag,
+    not_checked_flag,
+    season_ramp_flag,
+    week_ramp_flags,
+)
 from swim_coach.load import CTL_TIME_CONSTANT_DAYS, ATL_TIME_CONSTANT_DAYS, session_target_load_au
 from swim_coach.models import (
     Athlete,
@@ -1367,7 +1375,13 @@ def check_week(
     race_dates = frozenset(e.event_date for e in events or [])
 
     if macro_week is not None:
-        projected_total = sum(session_target_load_au(s, athlete) for s in week.sessions)
+        sessions = week.sessions
+        if macro_week.race_hours is not None:  # then `load_tss` is training only
+            sessions = [
+                s for s in sessions
+                if s.kind not in NOT_TRAINING_KINDS and not (s.kind is None and s.sport in RIDE_SPORTS and s.date in race_dates)
+            ]
+        projected_total = sum(session_target_load_au(s, athlete) for s in sessions)
         if macro_week.load_tss is not None and macro_week.load_tss > 0:
             delta_pct = (projected_total / macro_week.load_tss - 1) * 100
             if abs(delta_pct) > 20.0:
@@ -1424,6 +1438,8 @@ def check_week(
             is_hard=lambda s: is_hard_session(s, race_dates), race_dates=race_dates,
         )
         findings.extend(_ramp_finding(f) for f in flags)
+    elif any(s.sport in RIDE_SPORTS for s in week.sessions):
+        findings.append(_ramp_finding(not_checked_flag("the athlete's training history was not available")))
     authoring: list[PlanCheckFinding] = []
     authoring.extend(_check_prose_only_pushable(week))
     authoring.extend(_check_bike_swim_basis(week))
@@ -1552,10 +1568,13 @@ def _check_season_load_ramp(
     recent_tss_per_hour: float | None, today: date,
 ) -> list[PlanCheckFinding]:
     """`load_ramp` over the season table, from the current week on. Bike-target plans only (swim volume
-    has its own rail). Skipped without history, or from the first week with no usable load."""
-    if not history or not any(e.primary_sport == "bike" for e in events):
+    has its own rail). What could not be checked is reported, never passed over."""
+    if not any(e.primary_sport == "bike" for e in events):
         return []
+    if not history:
+        return [_ramp_finding(not_checked_flag("no finished week of training on record"))]
     planned: dict[date, float] = {}
+    unchecked: date | None = None
     for week in weeks:
         if week.week_start + timedelta(days=6) < today:
             continue
@@ -1563,10 +1582,13 @@ def _check_season_load_ramp(
         if load is None and week.hours is not None and recent_tss_per_hour is not None:
             load = week.hours * recent_tss_per_hour
         if load is None:
+            unchecked = week.week_start
             break
         planned[week.week_start] = load
-    flag = season_ramp_flag(planned, history)
-    return [] if flag is None else [_ramp_finding(flag)]
+    flags = [season_ramp_flag(planned, history)]
+    if unchecked is not None:
+        flags.append(not_checked_flag(f"no usable load from the week of {unchecked.isoformat()} on"))
+    return [_ramp_finding(f) for f in flags if f is not None]
 
 
 def _check_week_volume_confirmation(

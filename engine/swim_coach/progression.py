@@ -489,7 +489,7 @@ class UnplannedWork(BaseModel):
     sport: str
     kind: StimulusKind | None = None
     executed: ExecutedStimulus | None = None
-    load_au: float | None = None  # planned-scale load (minutes x RPE); None when it cannot be priced
+    load_au: float | None = None  # planned-scale load; None when it cannot be priced
     planned_kind: StimulusKind | None = None  # set for a substituted session: what was planned
 
 

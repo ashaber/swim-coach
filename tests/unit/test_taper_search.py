@@ -12,7 +12,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from swim_coach.load import ctl_atl_tsb_series, daily_loads
+from swim_coach.load import ctl_atl_tsb_series, daily_loads, rated_load
 from swim_coach.models import Athlete, Event, Workout
 from swim_coach.taper_search import (
     DECAY_GRID_MAX,
@@ -75,13 +75,12 @@ def _workout(d: date, *, duration_min: float, rpe: int, sport: str = "swim_ow") 
 
 def _steady_workouts(start: date, end: date, *, daily_load: float) -> list[Workout]:
     """One workout/day from `start` to `end` inclusive, each sRPE-scored
-    (duration_min * rpe) to land exactly on `daily_load` -- rpe=5 (a fixed,
-    always-valid CR-10 value) with duration_min = daily_load / 5."""
-    duration_min = daily_load / 5
+    to land exactly on `daily_load`: rpe=4 is an easy hour, 60 for the pool and 65 in open water."""
+    duration_min = daily_load / rated_load(_workout(start, duration_min=60, rpe=4).sport, 60, 4) * 60
     workouts = []
     day = start
     while day <= end:
-        workouts.append(_workout(day, duration_min=duration_min, rpe=5))
+        workouts.append(_workout(day, duration_min=duration_min, rpe=4))
         day += timedelta(days=1)
     return workouts
 

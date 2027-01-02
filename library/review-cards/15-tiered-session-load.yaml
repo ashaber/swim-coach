@@ -16,7 +16,7 @@ cards:
     (HRR-normalized with LTHR), then duration-only.
   recommendation: Keep logging RPE; it stays on record and sets load only for sessions with no power, HR, or
     pace data.
-  content_hash: 828749218666c415cd14aae5d989751fae8f6ea92dc9ae9ce242f2e142a8834b
+  content_hash: 0a8fc3db16222c655f9ba253c8dbc20bf9ffa5ae2552fa4f8ded6de84da71e1f
 - section: known-limitation-the-tiers-are-not-on-one-numeric-scale
   heading: 'Known limitation: the tiers are not on one numeric scale'
   summary: sRPE and HR-based TRIMP scores aren't directly comparable -- TRIMP typically scores a third

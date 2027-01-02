@@ -84,13 +84,16 @@ steps are too large for this athlete.
   the next 2 days. TrainerRoad staff describe a link between such rides and
   skipping the next hard workout; it is a correlation in vendor data, known
   here only through forum posts. Move the hard session, keep the ride.
-- **One increase at a time:** not longest ride and hard minutes together.
+- **One increase at a time:** not longest ride and hard minutes each more than
+  10% up in the same week.
 
 ## Planned load per hour
 
 `Coach judgment:` a planned hour costs about 30 (Z1), 40 (Z2), 50 (Z3), 55
 (Z4) or 58 (Z5) on the scale where an hour at threshold is 100; pool swims 60,
-open water 65, strength 30, recovery 6. These are whole-session figures, so a
+open water 65 and strength 30 at an easy effort, moving with the zone as riding
+does; recovery 6; an unstated zone counts as easy. A session
+logged with only a rating uses the same table, by the zone nearest its RPE. These are whole-session figures, so a
 Z4 day includes its easy minutes. They come from matched planned and completed
 sessions of a small number of athletes (Z2 n = 17, Z4 n = 11, the rest fewer).
 **Test:** the median of completed over planned load should sit near 1 by zone;

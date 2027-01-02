@@ -13,7 +13,7 @@ from datetime import date
 import pytest
 
 from swim_coach.analytics import CARDIAC_DRIFT_FLAG_PCT
-from swim_coach.load import comparable_load, session_target_load_au
+from swim_coach.load import session_load, session_target_load_au
 from swim_coach.quality import match_workout_to_session, workout_quality
 from swim_coach.models import Athlete, Session, Workout, WorkoutAnalytics
 
@@ -227,7 +227,7 @@ def test_workout_quality_load_delta_pct_matches_direct_function_calls():
     result = workout_quality(workout, session, athlete=athlete)
 
     target = session_target_load_au(session, athlete)
-    expected_actual = comparable_load(workout, athlete)
+    expected_actual = session_load(workout, css_pace_s_per_100m=athlete.css_pace_s_per_100m).value
     expected_delta = round((expected_actual - target) / target * 100, 1)
     assert result.load_delta_pct == pytest.approx(expected_delta)
 

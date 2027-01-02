@@ -51,7 +51,9 @@ def _weeks(values: list[float]) -> dict[date, float]:
 
 def _flags(sessions: list[Session], **context) -> dict[str, object]:
     hard = lambda s: s.intensity.get("zone") in ("Z4", "Z5")  # noqa: E731
-    return {f.id: f for f in week_ramp_flags(sessions, WEEK, ATHLETE, RampContext(**context), is_hard=hard)}
+    context.setdefault("weekly_loads", {})
+    flags = {f.id: f for f in week_ramp_flags(sessions, WEEK, ATHLETE, RampContext(**context), is_hard=hard)}
+    return flags
 
 
 # --- the ceiling ---------------------------------------------------------------
@@ -91,9 +93,9 @@ def test_one_huge_week_does_not_set_the_sustained_level():
     assert sustained_load(_weeks([300.0] * 6 + [1500.0] + [300.0] * 6)) == 300
 
 
-def test_no_history_is_not_judged():
+def test_no_history_says_it_was_not_checked():
     assert load_ceiling({}, WEEK) is None
-    assert _flags([_session(0, 600)]) == {}
+    assert set(_flags([_session(0, 600)])) == {"ramp-not-checked"}
 
 
 # --- the week ------------------------------------------------------------------
@@ -141,7 +143,7 @@ def test_long_ride_steps_from_a_3_hour_ride(hours: float, expected: str | None):
 
 
 def test_a_two_hour_ride_is_never_a_big_step():
-    assert _flags([_session(5, 120)], longest_ride_min=45) == {}
+    assert not any("long-ride" in i for i in _flags([_session(5, 120)], longest_ride_min=45))
 
 
 def test_a_ride_over_half_the_week_flags_a_hard_session_right_after():
@@ -172,7 +174,7 @@ def test_history_is_what_was_done_not_what_was_planned():
     before = WEEK - timedelta(weeks=1)
     plan = _plan([_session(1, 600, week=before)], before)
     context = build_ramp_context(
-        [_workout(before, 60)], ATHLETE, [], week_start=WEEK, today=WEEK, previous_week=plan
+        [_workout(before, 60)], ATHLETE, [], week_start=WEEK, today=WEEK, planned_weeks={before: plan}
     )
     assert context.longest_ride_min == 60
     assert set(context.weekly_loads) == {before}
@@ -184,7 +186,7 @@ def test_a_week_still_running_uses_its_plan():
     this_week = WEEK - timedelta(weeks=1)
     plan = _plan([_session(1, 300, week=this_week)], this_week)
     context = build_ramp_context(
-        [], ATHLETE, [], week_start=WEEK, today=this_week + timedelta(days=2), previous_week=plan
+        [], ATHLETE, [], week_start=WEEK, today=this_week + timedelta(days=2), planned_weeks={this_week: plan}
     )
     assert context.weekly_loads[this_week] == pytest.approx(200)
     assert context.longest_ride_min == 300
@@ -200,6 +202,49 @@ def test_races_recovery_and_swims_stay_out_of_the_history():
     assert full.weekly_loads == plain.weekly_loads
 
 
+def test_rides_logged_with_only_a_rating_are_on_the_planned_scale():
+    """Four 5 h weeks at RPE 4, no power or heart rate: 200 a week, so a 15 h easy week is a big jump."""
+    done = [_workout(WEEK - timedelta(weeks=w) + timedelta(days=d), 60) for w in range(1, 5) for d in range(5)]
+    context = build_ramp_context(done, ATHLETE, [], week_start=WEEK, today=WEEK)
+    assert set(context.weekly_loads.values()) == {200.0}
+    flags = week_ramp_flags([_session(d, 180) for d in range(5)], WEEK, ATHLETE, context, is_hard=lambda s: False)
+    assert "confirm-load-ramp" in {f.id for f in flags}
+
+
+def _steady_history(today: date) -> list[Workout]:
+    return [_workout(today - timedelta(weeks=w), 450) for w in range(1, 20)]  # 300 a week
+
+
+def test_a_week_checked_ahead_is_judged_from_the_plans_in_between():
+    today = WEEK - timedelta(weeks=5)
+    plans = {today + timedelta(weeks=i): _plan([_session(0, 450, week=today + timedelta(weeks=i))], today) for i in range(5)}
+    context = build_ramp_context(_steady_history(today), ATHLETE, [], week_start=WEEK, today=today, planned_weeks=plans)
+    assert context.gap is None
+    assert week_ramp_flags([_session(0, 450)], WEEK, ATHLETE, context, is_hard=lambda s: False) == []
+    rows = build_ramp_context(
+        _steady_history(today), ATHLETE, [], week_start=WEEK, today=today, planned_weeks=dict.fromkeys(plans, 300.0)
+    )
+    assert load_ceiling(rows.weekly_loads, WEEK).base == pytest.approx(300)
+
+
+def test_a_week_checked_ahead_without_plans_says_it_was_not_checked():
+    today = WEEK - timedelta(weeks=5)
+    context = build_ramp_context(_steady_history(today), ATHLETE, [], week_start=WEEK, today=today)
+    flags = week_ramp_flags([_session(0, 450)], WEEK, ATHLETE, context, is_hard=lambda s: False)
+    assert [f.id for f in flags] == ["ramp-not-checked"]
+
+
+@pytest.mark.parametrize("kind", ["race", None])
+def test_race_week_is_compared_with_a_training_only_macro_load(kind):
+    event = _event(WEEK + timedelta(days=5))
+    row = MacroWeek(
+        week_start=WEEK, phase="race", focus="f", target_volume_m=0, is_cutback=False, load_tss=200, race_hours=10
+    )
+    plan = _plan([_session(0, 150), _session(2, 150), _session(5, 600, kind=kind)], WEEK)
+    report = check_week(plan, row, ATHLETE, recent_weeks=[], events=[event])
+    assert "week-tss-mismatch" not in {f.id for f in report.findings}
+
+
 # --- the season --------------------------------------------------------------------
 
 
@@ -209,7 +254,7 @@ def test_season_ramp_builds_on_its_own_planned_weeks():
     assert season_ramp_flag(steady, history) is None
     steep = {**steady, WEEK + timedelta(weeks=5): 600.0}
     flag = season_ramp_flag(steep, history)
-    assert flag.id == "load-ramp" and flag.severity == "medium" and "600" in flag.evidence
+    assert flag.id == "confirm-load-ramp" and flag.severity == "medium" and "600" in flag.evidence
 
 
 # --- through the plan checks --------------------------------------------------------
@@ -225,7 +270,7 @@ def _event(day: date) -> Event:
 def test_check_week_reports_the_ramp_as_a_judgment_finding():
     plan = _plan([_session(i, 180) for i in range(3)], WEEK)
     quiet = check_week(plan, None, ATHLETE, recent_weeks=[])
-    assert not any("ramp" in f.id for f in quiet.findings)  # no history given, nothing claimed
+    assert "ramp-not-checked" in {f.id for f in quiet.findings}  # a skipped check is not a pass
     report = check_week(plan, None, ATHLETE, recent_weeks=[], ramp=RampContext(weekly_loads=_weeks([200.0] * 4)))
     assert "confirm-load-ramp" in {f.id for f in report.findings}
 
@@ -241,5 +286,6 @@ def test_check_macro_judges_the_season_against_real_history():
     macro = MacroPlan(id=uuid.uuid4(), athlete_id=ATHLETE.id, event_id=event.id, blocks=[], weeks=weeks)
     common = dict(current_ctl=40.0, recent_weekly_hours=[7.0], events=[event], today=WEEK)
     with_history = check_macro(macro, ATHLETE, weekly_training_loads=_weeks([300.0] * 18), **common)
-    assert any(f.id == "load-ramp" and "800" in f.evidence for f in with_history.findings)
-    assert not any(f.id == "load-ramp" for f in check_macro(macro, ATHLETE, **common).findings)
+    assert any(f.id == "confirm-load-ramp" and "800" in f.evidence for f in with_history.findings)
+    without = {f.id for f in check_macro(macro, ATHLETE, **common).findings}
+    assert "ramp-not-checked" in without and "confirm-load-ramp" not in without

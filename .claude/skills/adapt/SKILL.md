@@ -95,7 +95,10 @@ judgment — not a rule table. Then red-team what you wrote, exactly as
 describes:
 
 - Run `swim_coach.plan_check.check_week` against the drafted sessions (the
-  macro row, and recent weeks for the volume/long-swim-step comparison).
+  macro row, recent weeks for the volume/long-swim-step comparison, and
+  `ramp=swim_coach.load_ramp.ramp_context_from_store(store, slug, athlete,
+  week_start)` for the riding load check; without it you get a
+  `ramp-not-checked` finding, which is not a pass).
   It never rejects or clamps — it's advisory, capped at six findings,
   ranked by severity.
 - Show the athlete every finding — verdict, severity, evidence,

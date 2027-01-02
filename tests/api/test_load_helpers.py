@@ -55,7 +55,7 @@ def test_falls_through_to_duration_only_when_no_rpe_no_hr_and_hr_max_unknown():
     w = _workout(avg_hr=None, duration_min=45)
     load_au, load_tier = workout_load_au(w, athlete=_athlete(), hr_max=None, wellness=[])
     assert load_tier == "duration"
-    assert load_au == pytest.approx(45 * 5, abs=0.01)  # DURATION_ONLY_ASSUMED_INTENSITY = 5
+    assert load_au == pytest.approx(30.0, abs=0.01)  # an easy hour is 40
 
 
 def test_hr_trimp_wins_over_srpe_when_both_present():
@@ -69,4 +69,4 @@ def test_srpe_tier_used_when_no_measured_signal():
     w = _workout(rpe=5, avg_hr=None, duration_min=150)
     load_au, load_tier = workout_load_au(w, athlete=_athlete(), hr_max=180.0, wellness=[])
     assert load_tier == "srpe"
-    assert load_au == 750.0  # duration_min * rpe
+    assert load_au == pytest.approx(100.0)  # 2.5 easy hours

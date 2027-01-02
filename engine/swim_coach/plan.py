@@ -3242,7 +3242,7 @@ SKILLS_RPE_HIGH = 4
 # per-block PEAK-effort read (accelerations out of corners can spike that
 # high for a second or two), to 2-4, the correct SESSION-level reading --
 # this app's load model only ever consumes `Workout.rpe` as one whole-
-# session number (`session_load`'s `duration_min * rpe`,
+# session number (`session_load`'s sRPE tier,
 # library/19-srpe-protocol.md's Foster CR-10 "single global rating ... not
 # a differentiated per-interval or per-segment score"), never a per-block
 # peak. A ~55-min day of mostly easy spinning between brief accelerations

@@ -27,7 +27,8 @@ is unconditional (never `None`).
 
 ### Tier 1: sRPE
 
-`duration_min * rpe`, the standard Foster session-RPE model, sport-agnostic.
+The rating (Foster session-RPE), priced per hour by its nearest zone
+(`36-plan-authoring-limits.md`, "Planned load per hour").
 **Coach judgment**, not itself a swim-specific evidence claim, though its
 swim-specific *validity* IS separately evidenced (see `03-periodization.md`'s
 "RHR/HRV baseline deviation" section: **✓ Wallace, Slattery & Coutts 2009**,
@@ -35,7 +36,7 @@ swim-specific *validity* IS separately evidenced (see `03-periodization.md`'s
 
 **Refinement -- putting sRPE on tier 2's own normalized scale, when there's
 enough HR context to (confirmed against real data, Aug 2026):** sRPE's raw
-`duration_min * rpe` is never rescaled, while tier 2 gets LTHR-normalized
+`duration_min * rpe` was never rescaled, while tier 2 gets LTHR-normalized
 onto a "100 = one hour at threshold" scale once `lthr_bpm` is set -- so
 which tier a workout landed on (purely whether RPE was logged that day)
 drove its scale, not how hard the workout actually was. Confirmed against
@@ -60,8 +61,8 @@ HRR, 10 = "Maximal / Exhausting" ~100% HRR, per `19-srpe-protocol.md`) and runs 
 Banister weighting + LTHR-normalization pipeline tier 2 already uses -- no
 new formula. This path is reached only when
 no avg HR/power/pace exists. Missing any one
-precondition (most profiles have no `lthr_bpm` yet) falls back to
-byte-identical `duration_min * rpe`.
+precondition (most profiles have no `lthr_bpm` yet) uses
+the per-zone hourly rate above (raw `duration_min * rpe` until 2027-01).
 
 **Coach judgment / PROVISIONAL** -- RPE-to-%HRR is piecewise-linear interpolation through
 measured points (Arney 2019, cited in `19-srpe-protocol.md`), replacing a linear `rpe / 10.0`.

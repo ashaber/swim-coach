@@ -15,13 +15,13 @@ cards:
     below the sustained level, +15% above it; numbers are coach judgment.'
   recommendation: Judge load, not hours. Get the athlete's yes past 1.5x the base or 2x the longest recent ride, and keep
     two easy days after a very big ride.
-  content_hash: 0dc70278808a08bf0dd6f5865bebe5bcd18a615f8ed5132d4f74d73e3aca76ec
+  content_hash: 968aa2ec4a76dfa1414ec01510de345b80077c9e6c6c57ab37b4b3371c81238e
 - section: planned-load-per-hour
   heading: Planned load per hour
   summary: Planned sessions cost about 30 to 58 load points per hour from Z1 to Z5, whole session included, taken from a small
     set of matched planned and completed sessions.
   recommendation: Use these rates for planned load and re-tune a zone once more than 20 matched sessions disagree.
-  content_hash: eecd4efaab9203c9662ad726204bbac6b6db032521b4017ffe0c12db70a06ae4
+  content_hash: 1c91af654ea2a7631a55f77395b9f3668ca80da7fa3fba8408695ada5b5b5c22
 - section: realistic-progression-rates-diminishing-returns-no-numeric-ceiling
   heading: 'Realistic progression rates: diminishing returns, no numeric ceiling'
   summary: No numeric W/kg ceiling is evidence-backed; Bacon 2013 and Cove 2024 show diminishing returns and modest per-block
