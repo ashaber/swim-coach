@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 from swim_coach.analytics import GAP_THRESHOLD_S
 from swim_coach.analytics import stationary_pauses as _stationary_pauses
 from swim_coach.models import (
+    Athlete,
     DISCIPLINES,
     DeviceDynamics,
     JumpRecord,
@@ -111,6 +112,12 @@ class WorkoutDraft(BaseModel):
     kind: SessionKind | None = None
     # Garmin MTB dynamics totals + jumps from the FIT session/jump messages (parse_fit; None otherwise).
     device_dynamics: DeviceDynamics | None = None
+
+    def fill_usual_discipline(self, athlete: Athlete) -> None:
+        """The athlete's only declared discipline of this sport, when the file does not say which.
+        Every path that saves a parsed file calls this; the device's own value always wins."""
+        if self.discipline is None:
+            self.discipline = athlete.usual_discipline(self.sport)
 
     def to_workout(self, *, athlete_id: UUID, workout_id: UUID | None = None, raw_ref: str | None = None) -> Workout:
         """The draft as a `Workout` (fresh id unless given); `raw_ref` defaults to the draft's own."""

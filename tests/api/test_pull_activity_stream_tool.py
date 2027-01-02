@@ -479,3 +479,16 @@ def test_pull_keeps_the_athletes_ski_discipline(athletes_dir, wired) -> None:
     assert res["sport_corrected"] is False and res["cached"] is True
     saved = store.get_workout("renee", w.id)
     assert saved.discipline_override == "classic" and saved.analytics.ski is not None
+
+
+def test_pull_gives_a_corrected_ski_the_athletes_usual_discipline(athletes_dir, wired) -> None:
+    store = FileStore(base_dir=athletes_dir)
+    athlete = store.load_athlete("renee")
+    athlete.sports, athlete.disciplines = ["bike", "xc_ski"], {"xc_ski": ["skate"]}
+    store.save_athlete(athlete)
+    w = _seed_old_ski(store)
+    _FakeIntervalsClient.fit_path = FIT_SKI
+
+    _handlers(store)["pull_activity_stream"]({"workout_id": str(w.id)})
+
+    assert store.get_workout("renee", w.id).discipline == "skate"
